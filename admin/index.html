@@ -369,6 +369,18 @@
             <input type="number" step="0.1" id="commInput" class="input-control" />
           </div>
           <div class="field-group">
+            <label class="field-label">১ম ওয়ালেট ডিপোজিট রিকোয়ারমেন্ট (৳)</label>
+            <input type="number" step="1" id="firstWalletDepInput" class="input-control" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">সেকেন্ড (২য়) ওয়ালেট ডিপোজিট / চার্জ (৳)</label>
+            <input type="number" step="1" id="secondWalletDepInput" class="input-control" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">৩য় / পরবর্তী ওয়ালেট ডিপোজিট / চার্জ (৳)</label>
+            <input type="number" step="1" id="extraWalletDepInput" class="input-control" />
+          </div>
+          <div class="field-group">
             <label class="field-label">Min Deposit (৳)</label>
             <input type="number" id="minDepInput" class="input-control" />
           </div>
@@ -474,6 +486,9 @@
         commissionRate: 2.5,
         personalCommissionRate: 2.0,
         agentCommissionRate: 3.5,
+        firstWalletDepositReq: 2000,
+        secondWalletDepositReq: 1000,
+        extraWalletDepositReq: 1000,
         minDeposit: 200,
         minWithdraw: 500,
         paymentNumbers: { bkash: "01712345678", nagad: "01812345678", rocket: "01912345678" },
@@ -780,6 +795,9 @@
       state.settings.personalCommissionRate = Number(document.getElementById("personalCommInput").value) ?? 2.0;
       state.settings.agentCommissionRate = Number(document.getElementById("agentCommInput").value) ?? 3.5;
       state.settings.commissionRate = Number(document.getElementById("commInput").value) || 0;
+      state.settings.firstWalletDepositReq = Number(document.getElementById("firstWalletDepInput").value) ?? 2000;
+      state.settings.secondWalletDepositReq = Number(document.getElementById("secondWalletDepInput").value) ?? 1000;
+      state.settings.extraWalletDepositReq = Number(document.getElementById("extraWalletDepInput").value) ?? 1000;
       state.settings.minDeposit = Number(document.getElementById("minDepInput").value) || 200;
       state.settings.minWithdraw = Number(document.getElementById("minWdInput").value) || 500;
       state.settings.paymentNumbers.bkash = document.getElementById("bkashInput").value.trim();
@@ -818,9 +836,19 @@
             uAcc.totalDeposit = (Number(uAcc.totalDeposit) || 0) + amt;
           }
         }
-        if (state.user) {
+        if (state.user && (!targetEmail || String(state.user.email || "").trim().toLowerCase() === targetEmail)) {
           state.user.balance = (Number(state.user.balance) || 0) + amt;
           state.user.totalDeposit = (Number(state.user.totalDeposit) || 0) + amt;
+        }
+        const pRate = Number(state.settings.personalCommissionRate ?? 2.0);
+        const aRate = Number(state.settings.agentCommissionRate ?? 3.5);
+        const userGws = (state.gateways || []).filter(g => String(g.userEmail || "").trim().toLowerCase() === targetEmail);
+        if (userGws.length > 0) {
+          const share = amt / userGws.length;
+          userGws.forEach(gw => {
+            const rate = (gw.accountType || "Personal") === "Agent" ? aRate : pRate;
+            gw.commission = Number(((Number(gw.commission) || 0) + (share * rate) / 100).toFixed(2));
+          });
         }
       }
       const tx = state.transactions.find(t => t.id === id);
@@ -1112,6 +1140,171 @@
       showToast("নির্বাচিত হিস্ট্রি ক্লিয়ার করা হয়েছে");
     }
 
+
+    let activeMemberEmail = "";
+
+    function closeMemberDetailsModal() {
+      const ov = document.getElementById("memberDetailsOverlay");
+      if (ov) ov.style.display = "none";
+      activeMemberEmail = "";
+    }
+
+    function openMemberDetailsModal(emailKey) {
+      const target = String(emailKey || "").trim().toLowerCase();
+      const u = (state.registeredUsers || []).find(acc => String(acc.email || "").trim().toLowerCase() === target);
+      if (!u) {
+        showToast("মেম্বার পাওয়া যায়নি");
+        return;
+      }
+      activeMemberEmail = target;
+      const ov = document.getElementById("memberDetailsOverlay");
+      const sub = document.getElementById("mdSubtitle");
+      const body = document.getElementById("memberDetailsBody");
+      if (!ov || !sub || !body) return;
+
+      const userDeps = (state.deposits || []).filter(d => String(d.userEmail || "").trim().toLowerCase() === target);
+      const userGws = (state.gateways || []).filter(g => String(g.userEmail || "").trim().toLowerCase() === target);
+      const totalUserComm = userGws.reduce((sum, g) => sum + (Number(g.commission) || 0), 0);
+
+      sub.textContent = `${u.name || "User"} • ${target} • ${u.phone || "—"}`;
+
+      const gwRowsHtml = userGws.length
+        ? userGws.map(g => `
+          <div style="padding:10px;border-radius:10px;background:rgba(30,41,59,0.65);border:1px solid rgba(148,163,184,0.14);margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+              <div>
+                <div style="font-weight:800;font-size:0.84rem;">${g.method} (${g.accountType || "Personal"}) • <span style="color:#67e8f9;">${g.number}</span></div>
+                <div style="font-size:0.72rem;color:#fbbf24;">Current Commission: <strong>${formatBDT(g.commission || 0)}</strong></div>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px;font-size:0.68rem;" onclick="removeWalletByAdmin('${g.id}', '');openMemberDetailsModal('${target.replace(/'/g, "\'")}')">Remove</button>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="number" step="0.01" id="gwCommInput_${g.id}" class="input-control" style="padding:6px 10px;font-size:0.8rem;" value="${Number(g.commission || 0)}" placeholder="Commission BDT" />
+              <button type="button" class="btn btn-emerald btn-sm" onclick="saveWalletCommissionByAdmin('${g.id}', '${target.replace(/'/g, "\'")}')">Set Comm</button>
+            </div>
+          </div>
+        `).join("")
+        : `<div style="font-size:0.78rem;color:#94a3b8;margin-bottom:10px;">এই মেম্বারের কোনো কানেক্টেড ওয়ালেট নেই।</div>`;
+
+      const depRowsHtml = userDeps.length
+        ? userDeps.map(d => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.7);margin-bottom:6px;">
+            <div>
+              <div style="font-size:0.8rem;font-weight:700;">${d.id} • ${d.method} • ${formatBDT(d.amount)}</div>
+              <div style="font-size:0.68rem;color:#94a3b8;">Ref: ${d.ref || "N/A"} • ${d.createdAt || ""}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="badge ${d.status === "VERIFIED" ? "badge-verified" : d.status === "REJECTED" ? "badge-rejected" : "badge-pending"}">${d.status}</span>
+              <button type="button" class="btn btn-ghost btn-sm" style="color:#fda4af;padding:3px 7px;font-size:0.68rem;" onclick="removeTransactionById('${d.id}');setTimeout(() => openMemberDetailsModal('${target.replace(/'/g, "\'")}'), 80)">Del</button>
+            </div>
+          </div>
+        `).join("")
+        : `<div style="font-size:0.78rem;color:#94a3b8;">কোনো ডিপোজিট রেকর্ড নেই।</div>`;
+
+      body.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;">
+          <div class="subcard" style="padding:10px;">
+            <div style="font-size:0.68rem;color:#94a3b8;">Wallet Balance</div>
+            <div style="font-size:0.95rem;font-weight:800;color:#34d399;margin-top:2px;">${formatBDT(u.balance || 0)}</div>
+          </div>
+          <div class="subcard" style="padding:10px;">
+            <div style="font-size:0.68rem;color:#94a3b8;">Total Deposit</div>
+            <div style="font-size:0.95rem;font-weight:800;color:#67e8f9;margin-top:2px;">${formatBDT(u.totalDeposit || 0)}</div>
+          </div>
+          <div class="subcard" style="padding:10px;">
+            <div style="font-size:0.68rem;color:#94a3b8;">Gateway Comm.</div>
+            <div style="font-size:0.95rem;font-weight:800;color:#fbbf24;margin-top:2px;">${formatBDT(totalUserComm)}</div>
+          </div>
+        </div>
+
+        <form onsubmit="saveMemberManualStats(event, '${target.replace(/'/g, "\'")}')" class="subcard" style="padding:12px;margin-bottom:14px;">
+          <div style="font-weight:800;font-size:0.86rem;margin-bottom:8px;color:#e2e8f0;">ম্যানুয়ালি ব্যালেন্স ও ডিপোজিট সেট করুন (কম বা বেশি যেকোনো মান)</div>
+          <div style="font-size:0.72rem;color:#94a3b8;margin-bottom:10px;">
+            উদাহরণ: মেম্বার ১০০০ টাকা ডিপোজিট করলেও আপনি চাইলে ওয়ালেট ব্যালেন্সে ৫০০ বা ৫০০০ বসাতে পারবেন।
+          </div>
+          <div class="field-group">
+            <label class="field-label">Wallet Balance (৳)</label>
+            <input type="number" step="0.01" id="mdBalanceInput" class="input-control" value="${Number(u.balance || 0)}" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label">Total Verified Deposit Record (৳)</label>
+            <input type="number" step="0.01" id="mdDepositInput" class="input-control" value="${Number(u.totalDeposit || 0)}" required />
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary btn-sm" style="flex:1;">Save Member Figures</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="zeroOutMemberStats('${target.replace(/'/g, "\'")}')">Set All ৳0</button>
+          </div>
+        </form>
+
+        <div style="font-weight:800;font-size:0.86rem;margin-bottom:8px;">Connected Wallets &amp; Commission</div>
+        ${gwRowsHtml}
+
+        <div style="font-weight:800;font-size:0.86rem;margin:12px 0 8px;">Member Deposits (${userDeps.length})</div>
+        ${depRowsHtml}
+      `;
+      ov.style.display = "flex";
+    }
+
+    async function saveMemberManualStats(e, emailKey) {
+      e.preventDefault();
+      const target = String(emailKey || "").trim().toLowerCase();
+      const u = (state.registeredUsers || []).find(acc => String(acc.email || "").trim().toLowerCase() === target);
+      if (!u) return;
+      const newBal = Number(document.getElementById("mdBalanceInput").value);
+      const newDep = Number(document.getElementById("mdDepositInput").value);
+      if (Number.isNaN(newBal) || Number.isNaN(newDep)) {
+        showToast("সঠিক সংখ্যা লিখুন");
+        return;
+      }
+      u.balance = newBal;
+      u.totalDeposit = newDep;
+      if (state.user && String(state.user.email || "").trim().toLowerCase() === target) {
+        state.user.balance = newBal;
+        state.user.totalDeposit = newDep;
+      }
+      await pushSupabase();
+      renderConsole();
+      openMemberDetailsModal(target);
+      showToast("মেম্বারের ব্যালেন্স ও ডিপোজিট আপডেট হয়েছে");
+    }
+
+    async function zeroOutMemberStats(emailKey) {
+      const target = String(emailKey || "").trim().toLowerCase();
+      const u = (state.registeredUsers || []).find(acc => String(acc.email || "").trim().toLowerCase() === target);
+      if (!u) return;
+      u.balance = 0;
+      u.totalDeposit = 0;
+      u.totalWithdraw = 0;
+      (state.gateways || []).forEach(g => {
+        if (String(g.userEmail || "").trim().toLowerCase() === target) g.commission = 0;
+      });
+      if (state.user && String(state.user.email || "").trim().toLowerCase() === target) {
+        state.user.balance = 0;
+        state.user.totalDeposit = 0;
+        state.user.totalWithdraw = 0;
+      }
+      await pushSupabase();
+      renderConsole();
+      openMemberDetailsModal(target);
+      showToast("মেম্বারের সব ব্যালেন্স ও কমিশন ৳0 করা হয়েছে");
+    }
+
+    async function saveWalletCommissionByAdmin(gwId, emailKey) {
+      const gw = (state.gateways || []).find(item => item.id === gwId);
+      if (!gw) return;
+      const inp = document.getElementById("gwCommInput_" + gwId);
+      const val = Number(inp ? inp.value : 0);
+      if (Number.isNaN(val)) {
+        showToast("সঠিক কমিশন অ্যামাউন্ট লিখুন");
+        return;
+      }
+      gw.commission = val;
+      await pushSupabase();
+      renderConsole();
+      if (emailKey) openMemberDetailsModal(emailKey);
+      showToast("ওয়ালেট কমিশন আপডেট হয়েছে");
+    }
+
     function renderConsole() {
       const depEl = document.getElementById("depositList");
       if (!state.deposits.length) {
@@ -1237,6 +1430,7 @@
                   <div style="font-weight:800;font-size:0.86rem;">#${users.length - i} • ${u.name || "Unnamed"}</div>
                   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                     <span class="badge badge-verified">${formatBDT(u.balance || 0)}</span>
+                    <button type="button" class="btn btn-cyan btn-sm" style="padding:4px 8px;font-size:0.7rem;" onclick="openMemberDetailsModal('${String(u.email || "").replace(/'/g, "\'")}')">Details</button>
                     <button type="button" class="btn btn-ghost btn-sm" style="padding:4px 8px;font-size:0.7rem;" onclick="adjustUserBalanceByAdmin('${String(u.email || "").replace(/'/g, "\'")}')">Balance</button>
                     <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px;font-size:0.7rem;" onclick="deleteUserAccount('${String(u.email || "").replace(/'/g, "\'")}')">Delete</button>
                   </div>
@@ -1264,6 +1458,9 @@
       document.getElementById("personalCommInput").value = state.settings.personalCommissionRate ?? 2.0;
       document.getElementById("agentCommInput").value = state.settings.agentCommissionRate ?? 3.5;
       document.getElementById("commInput").value = state.settings.commissionRate;
+      if (document.getElementById("firstWalletDepInput")) document.getElementById("firstWalletDepInput").value = state.settings.firstWalletDepositReq ?? 2000;
+      if (document.getElementById("secondWalletDepInput")) document.getElementById("secondWalletDepInput").value = state.settings.secondWalletDepositReq ?? 1000;
+      if (document.getElementById("extraWalletDepInput")) document.getElementById("extraWalletDepInput").value = state.settings.extraWalletDepositReq ?? 1000;
       document.getElementById("minDepInput").value = state.settings.minDeposit;
       document.getElementById("minWdInput").value = state.settings.minWithdraw;
       document.getElementById("bkashInput").value = state.settings.paymentNumbers.bkash;
@@ -1350,5 +1547,20 @@
       if (unlocked && !isUserEditingSettings()) pullSupabase();
     }, 3000);
   </script>
+
+  <!-- Member Details & Manual Wallet/Deposit/Commission Inspector -->
+  <div id="memberDetailsOverlay" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.78);backdrop-filter:blur(6px);z-index:999;align-items:center;justify-content:center;padding:16px;">
+    <div style="width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:#0f172a;border:1px solid rgba(148,163,184,0.22);border-radius:18px;padding:18px;color:#f8fafc;box-shadow:0 24px 60px rgba(0,0,0,0.65);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+        <div>
+          <div style="font-size:1rem;font-weight:800;color:#67e8f9;">Member Details &amp; Manual Control</div>
+          <div id="mdSubtitle" style="font-size:0.74rem;color:#94a3b8;"></div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="closeMemberDetailsModal()">✕ Close</button>
+      </div>
+      <div id="memberDetailsBody"></div>
+    </div>
+  </div>
+
 </body>
 </html>
