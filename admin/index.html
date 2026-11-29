@@ -239,13 +239,19 @@
       </div>
 
       <div id="panelDeposits">
-        <div style="font-weight:800;font-size:0.9rem;margin-bottom:10px;">Deposit Requests</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <div style="font-weight:800;font-size:0.9rem;">Deposit Requests</div>
+          <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px;font-size:0.68rem;" onclick="clearAllHistoryByAdmin('deposits')">Clear Deposits</button>
+        </div>
         <div id="depositList"></div>
 
         <div style="font-weight:800;font-size:0.9rem;margin:16px 0 10px;">Wallet Removal Requests &amp; Connected Wallets</div>
         <div id="walletRemovalBox" class="subcard"></div>
 
-        <div style="font-weight:800;font-size:0.9rem;margin:16px 0 10px;">KYC Submission Review</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0 10px;">
+          <div style="font-weight:800;font-size:0.9rem;">KYC Submission Review</div>
+          <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px;font-size:0.68rem;" onclick="clearAllHistoryByAdmin('kyc')">Clear KYC</button>
+        </div>
         <div id="kycBox" class="subcard"></div>
         <div style="font-weight:800;font-size:0.9rem;margin:16px 0 10px;">Manual KYC Verification (Admin Entry)</div>
         <div id="manualKycBox" class="subcard">
@@ -1043,6 +1049,69 @@
       showToast(userName + " (" + targetEmail + ") এর KYC ভেরিফাইড করা হয়েছে!");
     }
 
+    async function deleteKycHistoryItem(emailKey) {
+      const target = String(emailKey || "").trim().toLowerCase();
+      if (!target) return;
+      state.kycRequests = (state.kycRequests || []).filter(
+        r => String(r.userEmail || "").trim().toLowerCase() !== target
+      );
+      const uAcc = (state.registeredUsers || []).find(
+        u => String(u.email || "").trim().toLowerCase() === target
+      );
+      if (uAcc) uAcc.kycStatus = "NOT_SUBMITTED";
+      if (state.kyc && String(state.kyc.userEmail || "").trim().toLowerCase() === target) {
+        state.kyc = { status: "NOT_SUBMITTED", fullName: "", nidNumber: "", dob: "", frontPhoto: "", backPhoto: "", selfiePhoto: "" };
+      }
+      if (sbClient) {
+        try {
+          await sbClient.from("kyc_submissions").delete().eq("id", "kyc_" + target.replace(/[^a-z0-9]/g, "_"));
+        } catch (e) {}
+      }
+      await pushSupabase();
+      renderConsole();
+      showToast("KYC হিস্ট্রি ডিলিট করা হয়েছে");
+    }
+
+    async function deleteWalletRemovalHistoryItem(reqId) {
+      state.walletRemovalRequests = (state.walletRemovalRequests || []).filter(r => r.id !== reqId);
+      await pushSupabase();
+      renderConsole();
+      showToast("ওয়ালেট রিমুভাল হিস্ট্রি ডিলিট করা হয়েছে");
+    }
+
+    async function adjustUserBalanceByAdmin(emailKey) {
+      const target = String(emailKey || "").trim().toLowerCase();
+      const uAcc = (state.registeredUsers || []).find(u => String(u.email || "").trim().toLowerCase() === target);
+      if (!uAcc) return;
+      const inputVal = prompt(`${uAcc.name || target} এর নতুন ব্যালেন্স লিখুন (বর্তমান: ${uAcc.balance || 0}):`, String(uAcc.balance || 0));
+      if (inputVal === null) return;
+      const newBal = Number(inputVal);
+      if (Number.isNaN(newBal) || newBal < 0) {
+        showToast("সঠিক সংখ্যা দিন");
+        return;
+      }
+      uAcc.balance = newBal;
+      await pushSupabase();
+      renderConsole();
+      showToast("ইউজারের ব্যালেন্স আপডেট হয়েছে");
+    }
+
+    async function clearAllHistoryByAdmin(type) {
+      if (type === "deposits") {
+        state.deposits = [];
+        state.transactions = (state.transactions || []).filter(t => !String(t.id || "").startsWith("DEP-"));
+      } else if (type === "kyc") {
+        state.kycRequests = [];
+        state.kyc = { status: "NOT_SUBMITTED", fullName: "", nidNumber: "", dob: "", frontPhoto: "", backPhoto: "", selfiePhoto: "" };
+        (state.registeredUsers || []).forEach(u => { u.kycStatus = "NOT_SUBMITTED"; });
+      } else if (type === "walletReqs") {
+        state.walletRemovalRequests = [];
+      }
+      await pushSupabase();
+      renderConsole();
+      showToast("নির্বাচিত হিস্ট্রি ক্লিয়ার করা হয়েছে");
+    }
+
     function renderConsole() {
       const depEl = document.getElementById("depositList");
       if (!state.deposits.length) {
@@ -1142,6 +1211,7 @@
                 ${item.status !== "VERIFIED"
                   ? `<button type="button" class="btn btn-emerald btn-sm" onclick="approveKycItem('${String(item.email).replace(/'/g, "\'")}')">Approve</button>`
                   : ""}
+                <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px;font-size:0.68rem;" onclick="deleteKycHistoryItem('${String(item.email).replace(/'/g, "\'")}')">Delete</button>
               </div>
             </div>
             <div style="font-size:0.72rem;color:var(--text-secondary);">
@@ -1165,8 +1235,9 @@
               <div style="padding:10px;border-radius:10px;background:rgba(30,41,59,0.55);margin-bottom:8px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                   <div style="font-weight:800;font-size:0.86rem;">#${users.length - i} • ${u.name || "Unnamed"}</div>
-                  <div style="display:flex;align-items:center;gap:6px;">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                     <span class="badge badge-verified">${formatBDT(u.balance || 0)}</span>
+                    <button type="button" class="btn btn-ghost btn-sm" style="padding:4px 8px;font-size:0.7rem;" onclick="adjustUserBalanceByAdmin('${String(u.email || "").replace(/'/g, "\'")}')">Balance</button>
                     <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px;font-size:0.7rem;" onclick="deleteUserAccount('${String(u.email || "").replace(/'/g, "\'")}')">Delete</button>
                   </div>
                 </div>
@@ -1221,12 +1292,13 @@
                 <div style="font-weight:800;font-size:0.84rem;">${r.method} (${r.accountType}) • <span style="color:#67e8f9;">${r.number}</span></div>
                 <div style="font-size:0.7rem;color:var(--text-secondary);">User: ${r.userName} • ${r.createdAt || ""}</div>
               </div>
-              <div style="display:flex;gap:6px;align-items:center;">
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                 <span class="badge ${r.status === "REMOVED" ? "badge-verified" : r.status === "REJECTED" ? "badge-rejected" : "badge-pending"}">${r.status}</span>
                 ${r.status === "PENDING" ? `
                   <button type="button" class="btn btn-danger btn-sm" onclick="removeWalletByAdmin('${r.walletId}', '${r.id}')">Remove Wallet</button>
                   <button type="button" class="btn btn-ghost btn-sm" onclick="rejectWalletRemovalReq('${r.id}')">Keep</button>
                 ` : ""}
+                <button type="button" class="btn btn-ghost btn-sm" style="color:#fda4af;padding:4px 8px;font-size:0.68rem;" onclick="deleteWalletRemovalHistoryItem('${r.id}')">Delete</button>
               </div>
             </div>
           `).join("")
