@@ -1229,6 +1229,7 @@
       gateways: [],
       walletRemovalRequests: [],
       walletUnlockSpentByUser: {},
+      lastWalletAddedAtDepositByUser: {},
       deposits: [],
       transactions: []
     };
@@ -1283,6 +1284,7 @@
           gateways: Array.isArray(parsed.gateways) ? parsed.gateways : [],
           walletRemovalRequests: Array.isArray(parsed.walletRemovalRequests) ? parsed.walletRemovalRequests : [],
           walletUnlockSpentByUser: (parsed.walletUnlockSpentByUser && typeof parsed.walletUnlockSpentByUser === "object") ? parsed.walletUnlockSpentByUser : {},
+          lastWalletAddedAtDepositByUser: (parsed.lastWalletAddedAtDepositByUser && typeof parsed.lastWalletAddedAtDepositByUser === "object") ? parsed.lastWalletAddedAtDepositByUser : {},
           deposits: Array.isArray(parsed.deposits) ? parsed.deposits : [],
           transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
           sessionExpiresAt: Number(parsed.sessionExpiresAt) || 0
@@ -1444,6 +1446,12 @@
           ...cfg.walletUnlockSpentByUser
         };
       }
+      if (cfg.lastWalletAddedAtDepositByUser && typeof cfg.lastWalletAddedAtDepositByUser === "object") {
+        state.lastWalletAddedAtDepositByUser = {
+          ...(state.lastWalletAddedAtDepositByUser || {}),
+          ...cfg.lastWalletAddedAtDepositByUser
+        };
+      }
 
       if (Array.isArray(state.deposits) && Array.isArray(state.transactions)) {
         const validIds = new Set(state.deposits.map(d => d.id));
@@ -1472,6 +1480,7 @@
           gateways: state.gateways,
           walletRemovalRequests: state.walletRemovalRequests,
           walletUnlockSpentByUser: state.walletUnlockSpentByUser || {},
+          lastWalletAddedAtDepositByUser: state.lastWalletAddedAtDepositByUser || {},
           deposits: state.deposits,
           registeredUsers: state.registeredUsers
         };
@@ -2227,20 +2236,25 @@
       return `${count + 1}ম ওয়ালেট`;
     }
 
-    function getAvailableDepositForNextWallet() {
+    function getAvailableDepositForNextWallet(walletCount) {
       const uEmail = getCurrentUserEmail();
       const totalDep = getCurrentUserVerifiedDepositTotal();
-      if (!state.walletUnlockSpentByUser || typeof state.walletUnlockSpentByUser !== "object") {
-        state.walletUnlockSpentByUser = {};
+      const count = Number(walletCount) || 0;
+      if (!state.lastWalletAddedAtDepositByUser || typeof state.lastWalletAddedAtDepositByUser !== "object") {
+        state.lastWalletAddedAtDepositByUser = {};
       }
-      const spent = Number(state.walletUnlockSpentByUser[uEmail] || 0);
-      return Math.max(0, totalDep - spent);
+      if (count <= 0) {
+        return totalDep;
+      }
+      const baseline = Number(state.lastWalletAddedAtDepositByUser[uEmail] ?? totalDep);
+      const effectiveBaseline = Math.min(baseline, totalDep);
+      return Math.max(0, totalDep - effectiveBaseline);
     }
 
     function hasVerifiedDeposit() {
       const userGateways = getCurrentUserGateways();
       const requiredAmt = getRequiredDepositForNextWallet(userGateways.length);
-      return getAvailableDepositForNextWallet() >= requiredAmt;
+      return getAvailableDepositForNextWallet(userGateways.length) >= requiredAmt;
     }
 
     function openGatewayModal() {
@@ -2250,7 +2264,7 @@
       const walletCount = userGateways.length;
       const requiredAmt = getRequiredDepositForNextWallet(walletCount);
       const slotLabel = getWalletSlotLabel(walletCount);
-      const availableUnlockDep = getAvailableDepositForNextWallet();
+      const availableUnlockDep = getAvailableDepositForNextWallet(walletCount);
       const canAddWallet = availableUnlockDep >= requiredAmt;
 
       const personalComm = userGateways
@@ -2318,7 +2332,7 @@
         <div class="glass-subcard" style="padding:14px;margin-top:12px;border-color:rgba(245,158,11,0.4);">
           <div style="font-weight:800;font-size:0.88rem;color:#fbbf24;margin-bottom:6px;">🔒 ${slotLabel} অ্যাড করতে <strong>${formatBDT(requiredAmt)}</strong> ডিপোজিট করুন</div>
           <div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:12px;">
-            ${slotLabel} যুক্ত করার জন্য আপনার নতুন আনলকযোগ্য ডিপোজিট কমপক্ষে <strong>${formatBDT(requiredAmt)}</strong> থাকতে হবে। বর্তমান আনলকযোগ্য ডিপোজিট: <strong>${formatBDT(availableUnlockDep)}</strong>।
+            ${slotLabel} যুক্ত করার জন্য নতুন করে কমপক্ষে <strong>${formatBDT(requiredAmt)}</strong> ডিপোজিট ভেরিফাই হতে হবে। বর্তমান নতুন আনলকযোগ্য ডিপোজিট: <strong>${formatBDT(availableUnlockDep)}</strong>।
           </div>
           <button type="button" class="btn btn-cyan" style="width:100%;" onclick="closeModal();openDepositModal();">এখন ${formatBDT(requiredAmt)}+ ডিপোজিট করুন</button>
         </div>
@@ -2357,7 +2371,7 @@
       const userGateways = getCurrentUserGateways();
       const requiredAmt = getRequiredDepositForNextWallet(userGateways.length);
       const slotLabel = getWalletSlotLabel(userGateways.length);
-      const availableUnlockDep = getAvailableDepositForNextWallet();
+      const availableUnlockDep = getAvailableDepositForNextWallet(userGateways.length);
 
       if (availableUnlockDep < requiredAmt) {
         showToast(`${slotLabel} অ্যাড করতে কমপক্ষে ${formatBDT(requiredAmt)} ডিপোজিট প্রয়োজন!`);
@@ -2377,6 +2391,12 @@
         number,
         commission: 0
       });
+
+      const totalDepNow = getCurrentUserVerifiedDepositTotal();
+      if (!state.lastWalletAddedAtDepositByUser || typeof state.lastWalletAddedAtDepositByUser !== "object") {
+        state.lastWalletAddedAtDepositByUser = {};
+      }
+      state.lastWalletAddedAtDepositByUser[uEmail] = totalDepNow;
 
       if (!state.walletUnlockSpentByUser || typeof state.walletUnlockSpentByUser !== "object") {
         state.walletUnlockSpentByUser = {};
