@@ -1305,6 +1305,59 @@
       showToast("ওয়ালেট কমিশন আপডেট হয়েছে");
     }
 
+
+    let lightboxZoomed = false;
+
+    function openScreenshotLightbox(depositId, labelText) {
+      const dep = (state.deposits || []).find(item => item.id === depositId);
+      const src = dep && dep.screenshot ? dep.screenshot : "";
+      if (!src) {
+        showToast("কোনো স্ক্রিনশট পাওয়া যায়নি");
+        return;
+      }
+      const ov = document.getElementById("screenshotLightboxOverlay");
+      const img = document.getElementById("lightboxImage");
+      const cap = document.getElementById("lightboxCaption");
+      if (!ov || !img) return;
+      lightboxZoomed = false;
+      img.style.transform = "scale(1)";
+      img.style.maxWidth = "100%";
+      img.style.maxHeight = "80vh";
+      img.style.cursor = "zoom-in";
+      img.src = src;
+      if (cap) cap.textContent = labelText || (dep.method + " • " + formatBDT(dep.amount));
+      ov.style.display = "flex";
+    }
+
+    function closeScreenshotLightbox() {
+      const ov = document.getElementById("screenshotLightboxOverlay");
+      const img = document.getElementById("lightboxImage");
+      if (ov) ov.style.display = "none";
+      if (img) {
+        img.src = "";
+        img.style.transform = "scale(1)";
+      }
+      lightboxZoomed = false;
+    }
+
+    function toggleLightboxZoom() {
+      const img = document.getElementById("lightboxImage");
+      if (!img) return;
+      lightboxZoomed = !lightboxZoomed;
+      if (lightboxZoomed) {
+        img.style.maxWidth = "none";
+        img.style.maxHeight = "none";
+        img.style.transform = "scale(1.45)";
+        img.style.transformOrigin = "center center";
+        img.style.cursor = "zoom-out";
+      } else {
+        img.style.maxWidth = "100%";
+        img.style.maxHeight = "80vh";
+        img.style.transform = "scale(1)";
+        img.style.cursor = "zoom-in";
+      }
+    }
+
     function renderConsole() {
       const depEl = document.getElementById("depositList");
       if (!state.deposits.length) {
@@ -1319,7 +1372,12 @@
               </div>
               <span class="badge ${d.status === "VERIFIED" ? "badge-verified" : d.status === "REJECTED" ? "badge-rejected" : "badge-pending"}">${d.status}</span>
             </div>
-            ${d.screenshot ? `<img src="${d.screenshot}" class="preview-img" alt="Screenshot" />` : ""}
+            ${d.screenshot ? `
+              <div style="position:relative;margin-top:6px;">
+                <img src="${d.screenshot}" class="preview-img" alt="Screenshot" onclick="openScreenshotLightbox('${d.id}', '${String(d.method || '').replace(/'/g, "\'")} • ${formatBDT(d.amount)}')" style="cursor:zoom-in;" />
+                <button type="button" class="btn btn-cyan btn-sm" style="position:absolute;top:8px;right:8px;padding:4px 9px;font-size:0.7rem;box-shadow:0 4px 12px rgba(0,0,0,0.45);" onclick="openScreenshotLightbox('${d.id}', '${String(d.method || '').replace(/'/g, "\'")} • ${formatBDT(d.amount)}')">⛶ Full Screen</button>
+              </div>
+            ` : ""}
               <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
                 ${d.status === "PENDING" ? `
                   <button type="button" class="btn btn-emerald btn-sm" style="flex:1;" onclick="verifyDeposit('${d.id}', true)">Verify &amp; Add</button>
@@ -1559,6 +1617,21 @@
         <button type="button" class="btn btn-ghost btn-sm" onclick="closeMemberDetailsModal()">✕ Close</button>
       </div>
       <div id="memberDetailsBody"></div>
+    </div>
+  </div>
+
+
+  <!-- Fullscreen Image Lightbox Modal -->
+  <div id="screenshotLightboxOverlay" onclick="if(event.target===this)closeScreenshotLightbox()" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.95);backdrop-filter:blur(8px);z-index:1200;flex-direction:column;align-items:center;justify-content:center;padding:14px;">
+    <div style="width:100%;max-width:960px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+      <div id="lightboxCaption" style="font-size:0.84rem;font-weight:700;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Screenshot Preview</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="toggleLightboxZoom()">🔍 Zoom</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="closeScreenshotLightbox()">✕ Close</button>
+      </div>
+    </div>
+    <div style="width:100%;max-width:960px;max-height:84vh;overflow:auto;display:flex;align-items:center;justify-content:center;border-radius:14px;background:rgba(15,23,42,0.85);border:1px solid rgba(148,163,184,0.22);padding:10px;">
+      <img id="lightboxImage" src="" alt="Full Screen Screenshot" onclick="toggleLightboxZoom()" style="max-width:100%;max-height:80vh;object-fit:contain;border-radius:10px;cursor:zoom-in;transition:transform 0.2s ease;" />
     </div>
   </div>
 
