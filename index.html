@@ -2030,6 +2030,7 @@
       state.deposits.unshift(record);
       state.transactions.unshift({
         id,
+        userEmail: getCurrentUserEmail(),
         type: "Deposit (" + draftDepositMethod + ")",
         amount,
         status: "PENDING",
@@ -2127,6 +2128,7 @@
       state.user.totalWithdraw = (Number(state.user.totalWithdraw) || 0) + amount;
       state.transactions.unshift({
         id: "WD-" + Date.now().toString().slice(-6),
+        userEmail: getCurrentUserEmail(),
         type: `Withdraw (${method} • ${account})`,
         amount: -amount,
         status: "VERIFIED",
@@ -2139,32 +2141,66 @@
       renderDashboard();
     }
 
+    function getCurrentUserEmail() {
+      return (state.user && state.user.email) ? String(state.user.email).trim().toLowerCase() : "";
+    }
+
+    function getCurrentUserDeposits() {
+      const uEmail = getCurrentUserEmail();
+      if (!uEmail) return [];
+      return (state.deposits || []).filter(
+        d => String(d.userEmail || "").trim().toLowerCase() === uEmail
+      );
+    }
+
+    function getCurrentUserGateways() {
+      const uEmail = getCurrentUserEmail();
+      if (!uEmail) return [];
+      return (state.gateways || []).filter(
+        g => String(g.userEmail || "").trim().toLowerCase() === uEmail
+      );
+    }
+
+    function getCurrentUserTransactions() {
+      const uEmail = getCurrentUserEmail();
+      if (!uEmail) return [];
+      return (state.transactions || []).filter(
+        t => !t.userEmail || String(t.userEmail || "").trim().toLowerCase() === uEmail
+      );
+    }
+
+    function getCurrentUserVerifiedDepositTotal() {
+      const userDepositsSum = getCurrentUserDeposits()
+        .filter(d => d.status === "VERIFIED")
+        .reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
+      const accountDeposit = Number(state.user?.totalDeposit || 0);
+      return Math.max(userDepositsSum, accountDeposit);
+    }
+
     function hasVerifiedDeposit() {
-      const verifiedCount = state.deposits.filter(d => d.status === "VERIFIED").length;
-      const totalDepAmt = Number(state.user?.totalDeposit || 0);
-      return verifiedCount > 0 || totalDepAmt > 0;
+      return getCurrentUserVerifiedDepositTotal() >= 2000;
     }
 
     function openGatewayModal() {
       const pRate = Number(state.settings.personalCommissionRate ?? 2.0);
       const aRate = Number(state.settings.agentCommissionRate ?? 3.5);
-      const canAddWallet = hasVerifiedDeposit();
-      const personalComm = state.gateways
+      const userGateways = getCurrentUserGateways();
+      const userVerifiedDeposit = getCurrentUserVerifiedDepositTotal();
+      const canAddWallet = userVerifiedDeposit >= 2000;
+
+      const personalComm = userGateways
         .filter(g => (g.accountType || "Personal") === "Personal")
         .reduce((sum, g) => sum + (Number(g.commission) || 0), 0);
-      const agentComm = state.gateways
+      const agentComm = userGateways
         .filter(g => (g.accountType || "Personal") === "Agent")
         .reduce((sum, g) => sum + (Number(g.commission) || 0), 0);
-      const verifiedDepositTotal = (state.deposits || [])
-        .filter(d => d.status === "VERIFIED")
-        .reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
-      const totalComm = personalComm + agentComm + verifiedDepositTotal;
+      const totalComm = personalComm + agentComm;
 
-      const listHtml = state.gateways.length
-        ? state.gateways.map(g => {
+      const listHtml = userGateways.length
+        ? userGateways.map(g => {
           const accType = g.accountType || "Personal";
           const rateLabel = accType === "Agent" ? aRate : pRate;
-          const pendingReq = state.walletRemovalRequests.find(r => r.walletId === g.id && r.status === "PENDING");
+          const pendingReq = (state.walletRemovalRequests || []).find(r => r.walletId === g.id && r.status === "PENDING");
           return `
           <div class="glass-subcard" style="padding:12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
             <div>
@@ -2212,11 +2248,11 @@
       `
         : `
         <div class="glass-subcard" style="padding:14px;margin-top:12px;border-color:rgba(245,158,11,0.4);">
-          <div style="font-weight:800;font-size:0.88rem;color:#fbbf24;margin-bottom:6px;">🔒 আগে ডিপোজিট সম্পন্ন করুন</div>
+          <div style="font-weight:800;font-size:0.88rem;color:#fbbf24;margin-bottom:6px;">🔒 কমপক্ষে ৳২,০০০ ডিপোজিট প্রয়োজন</div>
           <div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:12px;">
-            ওয়ালেট অ্যাড করার আগে আপনার অ্যাকাউন্টে অন্তত একটি ভেরিফাইড ডিপোজিট থাকতে হবে। আগে ডিপোজিট করুন, এরপর ওয়ালেট যুক্ত করতে পারবেন।
+            গেটওয়ে ওয়ালেট অ্যাড করার জন্য আপনার অ্যাকাউন্টে কমপক্ষে <strong>৳২,০০০.০০</strong> ভেরিফাইড ডিপোজিট থাকতে হবে। বর্তমান ভেরিফাইড ডিপোজিট: <strong>${formatBDT(userVerifiedDeposit)}</strong>।
           </div>
-          <button type="button" class="btn btn-cyan" style="width:100%;" onclick="closeModal();openDepositModal();">এখন ডিপোজিট করুন</button>
+          <button type="button" class="btn btn-cyan" style="width:100%;" onclick="closeModal();openDepositModal();">এখন ৳২,০০০+ ডিপোজিট করুন</button>
         </div>
       `;
 
@@ -2226,7 +2262,7 @@
             <div style="font-size:0.75rem;color:var(--text-secondary);">Total Gateway Commission</div>
             <div style="font-size:1.3rem;font-weight:800;color:#fbbf24;">${formatBDT(totalComm)}</div>
           </div>
-          <span class="badge badge-verified">Active Wallets: ${state.gateways.length}</span>
+          <span class="badge badge-verified">Active Wallets: ${userGateways.length}</span>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
@@ -2250,7 +2286,7 @@
     function addUserGatewayWallet(e) {
       e.preventDefault();
       if (!hasVerifiedDeposit()) {
-        showToast("আগে ডিপোজিট ভেরিফাই হতে হবে, তারপর ওয়ালেট অ্যাড করা যাবে!");
+        showToast("ওয়ালেট অ্যাড করতে কমপক্ষে ৳২,০০০ ভেরিফাইড ডিপোজিট থাকতে হবে!");
         return;
       }
       const method = document.getElementById("gwProvider").value;
@@ -2260,6 +2296,8 @@
 
       state.gateways.push({
         id: "gw-" + Date.now().toString().slice(-6),
+        userEmail: getCurrentUserEmail(),
+        userName: state.user?.name || "User",
         method,
         accountType,
         number,
@@ -2485,8 +2523,9 @@
     }
 
     function openActivityModal() {
-      const items = state.transactions.length
-        ? state.transactions.map(t => `
+      const userTxs = getCurrentUserTransactions();
+      const items = userTxs.length
+        ? userTxs.map(t => `
           <div class="tx-item">
             <div>
               <div style="font-weight:700;font-size:0.86rem;">${t.type}</div>
@@ -2549,14 +2588,13 @@
       document.getElementById("metaMinDeposit").textContent = "৳" + state.settings.minDeposit;
       document.getElementById("metaMinWithdraw").textContent = "৳" + state.settings.minWithdraw;
 
-      document.getElementById("statTotalDeposit").textContent = formatBDT(u?.totalDeposit || 0);
-      document.getElementById("statTotalWithdraw").textContent = formatBDT(u?.totalWithdraw || 0);
-      const verifiedDepSum = (state.deposits || [])
-        .filter(d => d.status === "VERIFIED")
-        .reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
-      const gwComm = state.gateways.reduce((sum, g) => sum + (Number(g.commission) || 0), 0) + verifiedDepSum;
+      const userDeps = getCurrentUserDeposits();
+      const userGws = getCurrentUserGateways();
+      document.getElementById("statTotalDeposit").textContent = formatBDT(Number(u?.totalDeposit || 0));
+      document.getElementById("statTotalWithdraw").textContent = formatBDT(Number(u?.totalWithdraw || 0));
+      const gwComm = userGws.reduce((sum, g) => sum + (Number(g.commission) || 0), 0);
       document.getElementById("statGatewayCommission").textContent = formatBDT(gwComm);
-      const pendingDeps = state.deposits.filter(d => d.status === "PENDING").length;
+      const pendingDeps = userDeps.filter(d => d.status === "PENDING").length;
       document.getElementById("statPendingCount").textContent = String(pendingDeps);
 
       const kBadge = document.getElementById("kycStatusBadge");
@@ -2565,11 +2603,12 @@
       kBadge.className = "badge " + (state.kyc.status === "VERIFIED" ? "badge-verified" : state.kyc.status === "REJECTED" ? "badge-rejected" : "badge-pending");
       kBanner.classList.toggle("verified", state.kyc.status === "VERIFIED");
 
+      const userTxs = getCurrentUserTransactions();
       const txContainer = document.getElementById("recentTxList");
-      if (!state.transactions.length) {
+      if (!userTxs.length) {
         txContainer.innerHTML = `<div style="font-size:0.82rem;color:var(--text-secondary);text-align:center;padding:12px;">এখনো কোনো ট্রানজেকশন হয়নি</div>`;
       } else {
-        txContainer.innerHTML = state.transactions.slice(0, 5).map(t => `
+        txContainer.innerHTML = userTxs.slice(0, 5).map(t => `
           <div class="tx-item">
             <div>
               <div style="font-weight:700;font-size:0.84rem;">${t.type}</div>
