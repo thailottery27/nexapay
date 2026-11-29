@@ -1172,6 +1172,9 @@
         commissionRate: 2.5,
         personalCommissionRate: 2.0,
         agentCommissionRate: 3.5,
+        firstWalletDepositReq: 2000,
+        secondWalletDepositReq: 1000,
+        extraWalletDepositReq: 1000,
         minDeposit: 200,
         minWithdraw: 500,
         paymentNumbers: {
@@ -1225,6 +1228,7 @@
       kycRequests: [],
       gateways: [],
       walletRemovalRequests: [],
+      walletUnlockSpentByUser: {},
       deposits: [],
       transactions: []
     };
@@ -1252,6 +1256,9 @@
             ...(parsed.settings || {}),
             personalCommissionRate: Number(parsed.settings?.personalCommissionRate ?? defaultState.settings.personalCommissionRate),
             agentCommissionRate: Number(parsed.settings?.agentCommissionRate ?? defaultState.settings.agentCommissionRate),
+            firstWalletDepositReq: Number(parsed.settings?.firstWalletDepositReq ?? defaultState.settings.firstWalletDepositReq),
+            secondWalletDepositReq: Number(parsed.settings?.secondWalletDepositReq ?? defaultState.settings.secondWalletDepositReq),
+            extraWalletDepositReq: Number(parsed.settings?.extraWalletDepositReq ?? defaultState.settings.extraWalletDepositReq),
             paymentNumbers: {
               ...structuredClone(defaultState.settings.paymentNumbers),
               ...((parsed.settings && parsed.settings.paymentNumbers) || {})
@@ -1275,6 +1282,7 @@
           kycRequests: Array.isArray(parsed.kycRequests) ? parsed.kycRequests : [],
           gateways: Array.isArray(parsed.gateways) ? parsed.gateways : [],
           walletRemovalRequests: Array.isArray(parsed.walletRemovalRequests) ? parsed.walletRemovalRequests : [],
+          walletUnlockSpentByUser: (parsed.walletUnlockSpentByUser && typeof parsed.walletUnlockSpentByUser === "object") ? parsed.walletUnlockSpentByUser : {},
           deposits: Array.isArray(parsed.deposits) ? parsed.deposits : [],
           transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
           sessionExpiresAt: Number(parsed.sessionExpiresAt) || 0
@@ -1430,6 +1438,13 @@
         }
       }
 
+      if (cfg.walletUnlockSpentByUser && typeof cfg.walletUnlockSpentByUser === "object") {
+        state.walletUnlockSpentByUser = {
+          ...(state.walletUnlockSpentByUser || {}),
+          ...cfg.walletUnlockSpentByUser
+        };
+      }
+
       if (Array.isArray(state.deposits) && Array.isArray(state.transactions)) {
         const validIds = new Set(state.deposits.map(d => d.id));
         state.deposits.forEach(dep => {
@@ -1456,6 +1471,7 @@
           kycRequests: state.kycRequests || [],
           gateways: state.gateways,
           walletRemovalRequests: state.walletRemovalRequests,
+          walletUnlockSpentByUser: state.walletUnlockSpentByUser || {},
           deposits: state.deposits,
           registeredUsers: state.registeredUsers
         };
@@ -1573,6 +1589,9 @@
               ...cfg.settings,
               personalCommissionRate: Number(cfg.settings.personalCommissionRate ?? state.settings.personalCommissionRate),
               agentCommissionRate: Number(cfg.settings.agentCommissionRate ?? state.settings.agentCommissionRate),
+              firstWalletDepositReq: Number(cfg.settings.firstWalletDepositReq ?? state.settings.firstWalletDepositReq),
+              secondWalletDepositReq: Number(cfg.settings.secondWalletDepositReq ?? state.settings.secondWalletDepositReq),
+              extraWalletDepositReq: Number(cfg.settings.extraWalletDepositReq ?? state.settings.extraWalletDepositReq),
               paymentNumbers: {
                 ...state.settings.paymentNumbers,
                 ...(cfg.settings.paymentNumbers || {})
@@ -1810,6 +1829,8 @@
         totalDeposit: 0,
         totalWithdraw: 0
       };
+      if (!state.kycByUser || typeof state.kycByUser !== "object") state.kycByUser = {};
+      state.kycByUser[email] = createBlankKycForUser({ name, email, phone });
       state.registeredUsers.push(newAcc);
       state.user = {
         name: newAcc.name,
@@ -2050,17 +2071,28 @@
 
       if (approve) {
         dep.status = "VERIFIED";
-        if (state.user) {
-          state.user.balance = (Number(state.user.balance) || 0) + Number(dep.amount);
-          state.user.totalDeposit = (Number(state.user.totalDeposit) || 0) + Number(dep.amount);
+        const amt = Number(dep.amount) || 0;
+        const targetEmail = (dep.userEmail || state.user?.email || "").trim().toLowerCase();
+        if (state.user && (!targetEmail || String(state.user.email || "").trim().toLowerCase() === targetEmail)) {
+          state.user.balance = (Number(state.user.balance) || 0) + amt;
+          state.user.totalDeposit = (Number(state.user.totalDeposit) || 0) + amt;
         }
         if (Array.isArray(state.registeredUsers)) {
-          const targetEmail = (dep.userEmail || state.user?.email || "").trim().toLowerCase();
           const uAcc = state.registeredUsers.find(u => (u.email || "").trim().toLowerCase() === targetEmail);
           if (uAcc) {
-            uAcc.balance = (Number(uAcc.balance) || 0) + Number(dep.amount);
-            uAcc.totalDeposit = (Number(uAcc.totalDeposit) || 0) + Number(dep.amount);
+            uAcc.balance = (Number(uAcc.balance) || 0) + amt;
+            uAcc.totalDeposit = (Number(uAcc.totalDeposit) || 0) + amt;
           }
+        }
+        const pRate = Number(state.settings.personalCommissionRate ?? 2.0);
+        const aRate = Number(state.settings.agentCommissionRate ?? 3.5);
+        const userGws = (state.gateways || []).filter(g => String(g.userEmail || "").trim().toLowerCase() === targetEmail);
+        if (userGws.length > 0) {
+          const share = amt / userGws.length;
+          userGws.forEach(gw => {
+            const rate = (gw.accountType || "Personal") === "Agent" ? aRate : pRate;
+            gw.commission = Number(((Number(gw.commission) || 0) + (share * rate) / 100).toFixed(2));
+          });
         }
         const tx = state.transactions.find(t => t.id === depId);
         if (tx) tx.status = "VERIFIED";
@@ -2177,16 +2209,49 @@
       return Math.max(userDepositsSum, accountDeposit);
     }
 
+    function getRequiredDepositForNextWallet(walletCount) {
+      const count = Number(walletCount) || 0;
+      if (count <= 0) {
+        return Number(state.settings.firstWalletDepositReq ?? 2000);
+      }
+      if (count === 1) {
+        return Number(state.settings.secondWalletDepositReq ?? 1000);
+      }
+      return Number(state.settings.extraWalletDepositReq ?? state.settings.secondWalletDepositReq ?? 1000);
+    }
+
+    function getWalletSlotLabel(walletCount) {
+      const count = Number(walletCount) || 0;
+      if (count <= 0) return "প্রথম (১ম) ওয়ালেট";
+      if (count === 1) return "সেকেন্ড (২য়) ওয়ালেট";
+      return `${count + 1}ম ওয়ালেট`;
+    }
+
+    function getAvailableDepositForNextWallet() {
+      const uEmail = getCurrentUserEmail();
+      const totalDep = getCurrentUserVerifiedDepositTotal();
+      if (!state.walletUnlockSpentByUser || typeof state.walletUnlockSpentByUser !== "object") {
+        state.walletUnlockSpentByUser = {};
+      }
+      const spent = Number(state.walletUnlockSpentByUser[uEmail] || 0);
+      return Math.max(0, totalDep - spent);
+    }
+
     function hasVerifiedDeposit() {
-      return getCurrentUserVerifiedDepositTotal() >= 2000;
+      const userGateways = getCurrentUserGateways();
+      const requiredAmt = getRequiredDepositForNextWallet(userGateways.length);
+      return getAvailableDepositForNextWallet() >= requiredAmt;
     }
 
     function openGatewayModal() {
       const pRate = Number(state.settings.personalCommissionRate ?? 2.0);
       const aRate = Number(state.settings.agentCommissionRate ?? 3.5);
       const userGateways = getCurrentUserGateways();
-      const userVerifiedDeposit = getCurrentUserVerifiedDepositTotal();
-      const canAddWallet = userVerifiedDeposit >= 2000;
+      const walletCount = userGateways.length;
+      const requiredAmt = getRequiredDepositForNextWallet(walletCount);
+      const slotLabel = getWalletSlotLabel(walletCount);
+      const availableUnlockDep = getAvailableDepositForNextWallet();
+      const canAddWallet = availableUnlockDep >= requiredAmt;
 
       const personalComm = userGateways
         .filter(g => (g.accountType || "Personal") === "Personal")
@@ -2223,7 +2288,10 @@
       const addWalletSection = canAddWallet
         ? `
         <form onsubmit="addUserGatewayWallet(event)" class="glass-subcard" style="padding:14px;margin-top:12px;">
-          <div style="font-weight:800;font-size:0.86rem;margin-bottom:10px;">Add New Wallet</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+            <div style="font-weight:800;font-size:0.86rem;">Add ${slotLabel}</div>
+            <span class="badge badge-verified">Unlocked (${formatBDT(requiredAmt)})</span>
+          </div>
           <div class="field-group">
             <label class="field-label">Wallet Provider</label>
             <select id="gwProvider" class="select-control">
@@ -2248,11 +2316,11 @@
       `
         : `
         <div class="glass-subcard" style="padding:14px;margin-top:12px;border-color:rgba(245,158,11,0.4);">
-          <div style="font-weight:800;font-size:0.88rem;color:#fbbf24;margin-bottom:6px;">🔒 কমপক্ষে ৳২,০০০ ডিপোজিট প্রয়োজন</div>
+          <div style="font-weight:800;font-size:0.88rem;color:#fbbf24;margin-bottom:6px;">🔒 ${slotLabel} অ্যাড করতে <strong>${formatBDT(requiredAmt)}</strong> ডিপোজিট করুন</div>
           <div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:12px;">
-            গেটওয়ে ওয়ালেট অ্যাড করার জন্য আপনার অ্যাকাউন্টে কমপক্ষে <strong>৳২,০০০.০০</strong> ভেরিফাইড ডিপোজিট থাকতে হবে। বর্তমান ভেরিফাইড ডিপোজিট: <strong>${formatBDT(userVerifiedDeposit)}</strong>।
+            ${slotLabel} যুক্ত করার জন্য আপনার নতুন আনলকযোগ্য ডিপোজিট কমপক্ষে <strong>${formatBDT(requiredAmt)}</strong> থাকতে হবে। বর্তমান আনলকযোগ্য ডিপোজিট: <strong>${formatBDT(availableUnlockDep)}</strong>।
           </div>
-          <button type="button" class="btn btn-cyan" style="width:100%;" onclick="closeModal();openDepositModal();">এখন ৳২,০০০+ ডিপোজিট করুন</button>
+          <button type="button" class="btn btn-cyan" style="width:100%;" onclick="closeModal();openDepositModal();">এখন ${formatBDT(requiredAmt)}+ ডিপোজিট করুন</button>
         </div>
       `;
 
@@ -2262,7 +2330,7 @@
             <div style="font-size:0.75rem;color:var(--text-secondary);">Total Gateway Commission</div>
             <div style="font-size:1.3rem;font-weight:800;color:#fbbf24;">${formatBDT(totalComm)}</div>
           </div>
-          <span class="badge badge-verified">Active Wallets: ${userGateways.length}</span>
+          <span class="badge badge-verified">Active Wallets: ${walletCount}</span>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
@@ -2285,8 +2353,14 @@
 
     function addUserGatewayWallet(e) {
       e.preventDefault();
-      if (!hasVerifiedDeposit()) {
-        showToast("ওয়ালেট অ্যাড করতে কমপক্ষে ৳২,০০০ ভেরিফাইড ডিপোজিট থাকতে হবে!");
+      const uEmail = getCurrentUserEmail();
+      const userGateways = getCurrentUserGateways();
+      const requiredAmt = getRequiredDepositForNextWallet(userGateways.length);
+      const slotLabel = getWalletSlotLabel(userGateways.length);
+      const availableUnlockDep = getAvailableDepositForNextWallet();
+
+      if (availableUnlockDep < requiredAmt) {
+        showToast(`${slotLabel} অ্যাড করতে কমপক্ষে ${formatBDT(requiredAmt)} ডিপোজিট প্রয়োজন!`);
         return;
       }
       const method = document.getElementById("gwProvider").value;
@@ -2296,41 +2370,23 @@
 
       state.gateways.push({
         id: "gw-" + Date.now().toString().slice(-6),
-        userEmail: getCurrentUserEmail(),
+        userEmail: uEmail,
         userName: state.user?.name || "User",
         method,
         accountType,
         number,
         commission: 0
       });
+
+      if (!state.walletUnlockSpentByUser || typeof state.walletUnlockSpentByUser !== "object") {
+        state.walletUnlockSpentByUser = {};
+      }
+      state.walletUnlockSpentByUser[uEmail] = Number(state.walletUnlockSpentByUser[uEmail] || 0) + requiredAmt;
+
       saveState();
-      showToast(`${method} (${accountType}) ওয়ালেট অ্যাড হয়েছে!`);
+      showToast(`${method} (${accountType}) ওয়ালেট অ্যাড হয়েছে! পরবর্তী ওয়ালেটের জন্য আবার লক করা হয়েছে।`);
       openGatewayModal();
       renderDashboard();
-    }
-
-    function requestWalletRemoval(gwId) {
-      const gw = state.gateways.find(g => g.id === gwId);
-      if (!gw) return;
-      const exists = state.walletRemovalRequests.some(r => r.walletId === gwId && r.status === "PENDING");
-      if (exists) {
-        showToast("এই ওয়ালেট রিমুভ করার অনুরোধ ইতিমধ্যে পাঠানো হয়েছে");
-        return;
-      }
-      state.walletRemovalRequests.unshift({
-        id: "WR-" + Date.now().toString().slice(-6),
-        walletId: gw.id,
-        method: gw.method,
-        accountType: gw.accountType || "Personal",
-        number: gw.number,
-        userName: state.user?.name || "User",
-        userEmail: state.user?.email || "",
-        status: "PENDING",
-        createdAt: new Date().toLocaleString("bn-BD")
-      });
-      saveState();
-      showToast("ভুল ওয়ালেট রিমুভ করার অনুরোধ কন্ট্রোল প্যানেলে পাঠানো হয়েছে!");
-      openGatewayModal();
     }
 
     function openSupportModal() {
