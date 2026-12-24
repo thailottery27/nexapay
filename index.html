@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexaPay — Dashboard</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            primary: { 50: '#eff6ff', 100: '#dbeafe', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8' },
+            emeraldCustom: '#10b981',
+          },
+          boxShadow: {
+            soft: '0 2px 10px -2px rgba(15, 23, 42, 0.05), 0 1px 3px -1px rgba(15, 23, 42, 0.03)',
+            card: '0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.03)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root { --primary-color: #2563eb; --primary-dark: #1d4ed8; }
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; -webkit-font-smoothing: antialiased; }
+    .bg-primary-dynamic { background-color: var(--primary-color); }
+    .bg-primary-dynamic:hover { background-color: var(--primary-dark); }
+    .text-primary-dynamic { color: var(--primary-color); }
+    .hero-gradient { background: linear-gradient(135deg, var(--primary-color) 0%, #3b82f6 100%); }
+    #sidebar { transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), width 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .promo-card-1 { background: linear-gradient(135deg, #f0f7ff 0%, #ecfdf5 100%); }
+    .promo-card-2 { background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%); }
+  </style>
+</head>
+<body class="bg-[#f8fafc] min-h-screen flex flex-col">
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <!-- পুরো ওয়েবসাইটের মূল ফাইলটি ডানপাশের 'index.html' ট্যাবে রয়েছে। টেক্সটএরিয়ায় সম্পূর্ণ ২৫KB কোড বসালে কিছু ব্রাউজারে Copy কমান্ড কাজ করে না। -->
+  <!-- তাই GitHub-এ আপলোডের জন্য সরাসরি 'index.html' ট্যাবের কোডটি ব্যবহার করুন। -->
+</body>
+</html>
