@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexaPay — Admin Panel</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      flex-wrap: wrap; margin-bottom: 18px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; margin-bottom: 16px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    .field input {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 14px;
+    }
+    .btn {
+      border: none; border-radius: 10px; padding: 10px 14px; font-weight: 700;
+      cursor: pointer; font-size: 13px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); }
+    .preview-thumb { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); margin-top: 6px; display: none; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #fff; color: #0f172a;
+      padding: 12px 16px; border-radius: 10px; font-weight: 700; font-size: 13px; display: none;
+    }
+    #adminGate { max-width: 380px; margin: 90px auto; }
+  </style>
+</head>
+<body>
+  <div id="adminGate" class="card">
+    <h2 style="margin-bottom:8px;">Admin Access</h2>
+    <p style="color:var(--muted); font-size:13px; margin-bottom:14px;">অ্যাডমিন প্যানেল খুলতে পাসকোড দিন (ডিফল্ট: <code>admin123</code>)।</p>
+    <form onsubmit="unlockAdmin(event)">
+      <div class="field">
+        <label>Admin Passcode</label>
+        <input type="password" id="adminPassInput" required placeholder="••••••••" />
+      </div>
+      <button class="btn btn-primary" style="width:100%;" type="submit">Unlock Panel</button>
+    </form>
+  </div>
+
+  <div id="adminApp" class="wrap" style="display:none;">
+    <div class="topbar">
+      <div>
+        <h1>NexaPay Admin Panel</h1>
+        <div style="color:var(--muted); font-size:13px;">Synced with <code>nexapay_state_v1</code></div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <a class="btn btn-outline" href="/" style="text-decoration:none;">Open User Site</a>
+        <button class="btn btn-outline" onclick="lockAdmin()">Lock</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="btn btn-outline" onclick="showTab('brand')">Brand & Logos</button>
+      <button class="btn btn-outline" onclick="showTab('config')">Numbers & Limits</button>
+      <button class="btn btn-outline" onclick="showTab('deposits')">Pending Deposits</button>
+      <button class="btn btn-outline" onclick="showTab('users')">Users</button>
+    </div>
+
+    <section id="tab-brand" class="card">
+      <h3 style="margin-bottom:12px;">Brand & Device Logos</h3>
+      <div class="field">
+        <label>Brand Name</label>
+        <input type="text" id="cfgBrandName" oninput="saveConfig()" />
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Header Brand Logo</label>
+          <input type="file" accept="image/*" onchange="uploadLogo(event, 'brandLogo')" />
+          <img id="prev-brandLogo" class="preview-thumb" />
+        </div>
+        <div class="field">
+          <label>bKash 1:1 Logo</label>
+          <input type="file" accept="image/*" onchange="uploadLogo(event, 'bkashLogo')" />
+          <img id="prev-bkashLogo" class="preview-thumb" />
+        </div>
+        <div class="field">
+          <label>Nagad 1:1 Logo</label>
+          <input type="file" accept="image/*" onchange="uploadLogo(event, 'nagadLogo')" />
+          <img id="prev-nagadLogo" class="preview-thumb" />
+        </div>
+        <div class="field">
+          <label>Work Website 1 Logo</label>
+          <input type="file" accept="image/*" onchange="uploadLogo(event, 'workLogo1')" />
+          <img id="prev-workLogo1" class="preview-thumb" />
+        </div>
+        <div class="field">
+          <label>Work Website 2 Logo</label>
+          <input type="file" accept="image/*" onchange="uploadLogo(event, 'workLogo2')" />
+          <img id="prev-workLogo2" class="preview-thumb" />
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-config" class="card" style="display:none;">
+      <h3 style="margin-bottom:12px;">Gateway Numbers & Limits</h3>
+      <div class="grid-2">
+        <div class="field"><label>bKash Personal Number</label><input type="text" id="cfgBkashNum" oninput="saveConfig()" /></div>
+        <div class="field"><label>Nagad Personal Number</label><input type="text" id="cfgNagadNum" oninput="saveConfig()" /></div>
+        <div class="field"><label>Approval Commission (BDT)</label><input type="number" id="cfgComm" oninput="saveConfig()" /></div>
+        <div class="field"><label>Min Deposit Lock (BDT)</label><input type="number" id="cfgMinDep" oninput="saveConfig()" /></div>
+      </div>
+    </section>
+
+    <section id="tab-deposits" class="card" style="display:none;">
+      <h3 style="margin-bottom:12px;">Pending Deposits</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>User</th><th>Method</th><th>TrxID</th><th>Amount</th><th>Action</th></tr></thead>
+          <tbody id="depositsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-users" class="card" style="display:none;">
+      <h3 style="margin-bottom:12px;">Users & Balances</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Email</th><th>Main Balance</th><th>Deposited</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'nexapay_state_v1';
+    const ADMIN_PASS = 'admin123';
+
+    function loadState() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+        return {
+          config: {
+            brandName: 'NexaPay',
+            bkashNumber: '01700000000',
+            nagadNumber: '01800000000',
+            approvalCommission: 25,
+            minDeposit: 2000,
+            logos: { brandLogo: '', bkashLogo: '', nagadLogo: '', workLogo1: '', workLogo2: '' },
+            ...(s.config || {})
+          },
+          currentUserEmail: s.currentUserEmail || null,
+          users: Array.isArray(s.users) ? s.users : [],
+          pendingDeposits: Array.isArray(s.pendingDeposits) ? s.pendingDeposits : []
+        };
+      } catch {
+        return { config: { logos: {} }, users: [], pendingDeposits: [] };
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { el.style.display = 'none'; }, 2400);
+    }
+
+    function unlockAdmin(e) {
+      e.preventDefault();
+      if (document.getElementById('adminPassInput').value !== ADMIN_PASS) {
+        return toast('ভুল পাসকোড');
+      }
+      sessionStorage.setItem('nexapay_admin_auth', '1');
+      document.getElementById('adminGate').style.display = 'none';
+      document.getElementById('adminApp').style.display = 'block';
+      render();
+    }
+
+    function lockAdmin() {
+      sessionStorage.removeItem('nexapay_admin_auth');
+      location.reload();
+    }
+
+    function showTab(name) {
+      ['brand', 'config', 'deposits', 'users'].forEach(t => {
+        document.getElementById('tab-' + t).style.display = t === name ? 'block' : 'none';
+      });
+    }
+
+    function saveConfig() {
+      state.config.brandName = document.getElementById('cfgBrandName').value || 'NexaPay';
+      state.config.bkashNumber = document.getElementById('cfgBkashNum').value || '01700000000';
+      state.config.nagadNumber = document.getElementById('cfgNagadNum').value || '01800000000';
+      state.config.approvalCommission = Number(document.getElementById('cfgComm').value) || 0;
+      state.config.minDeposit = Number(document.getElementById('cfgMinDep').value) || 2000;
+      saveState();
+      toast('সেটিংস সংরক্ষিত হয়েছে');
+    }
+
+    function uploadLogo(e, key) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.config.logos[key] = reader.result;
+        saveState();
+        render();
+        toast('লোগো আপডেট হয়েছে');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function approveDeposit(id) {
+      const idx = state.pendingDeposits.findIndex(d => d.id === id);
+      if (idx === -1) return;
+      const req = state.pendingDeposits[idx];
+      const user = state.users.find(u => u.email === req.email);
+      if (user) {
+        user.mainBalance = (user.mainBalance || 0) + Number(req.amount || 0);
+        user.depositedApproved = (user.depositedApproved || 0) + Number(req.amount || 0);
+        const h = (user.history || []).find(item => item.details && item.details.includes(req.trxId) && item.status === 'pending');
+        if (h) h.status = 'approved';
+      }
+      state.pendingDeposits.splice(idx, 1);
+      saveState();
+      render();
+      toast('ডিপোজিট অ্যাপ্রুভ হয়েছে');
+    }
+
+    function rejectDeposit(id) {
+      const idx = state.pendingDeposits.findIndex(d => d.id === id);
+      if (idx === -1) return;
+      const req = state.pendingDeposits[idx];
+      const user = state.users.find(u => u.email === req.email);
+      if (user) {
+        const h = (user.history || []).find(item => item.details && item.details.includes(req.trxId) && item.status === 'pending');
+        if (h) h.status = 'rejected';
+      }
+      state.pendingDeposits.splice(idx, 1);
+      saveState();
+      render();
+      toast('ডিপোজিট রিজেক্ট হয়েছে');
+    }
+
+    function toggleUser(email) {
+      const u = state.users.find(x => x.email === email);
+      if (!u) return;
+      u.active = !u.active;
+      saveState();
+      render();
+    }
+
+    function deleteUser(email) {
+      state.users = state.users.filter(x => x.email !== email);
+      if (state.currentUserEmail === email) state.currentUserEmail = null;
+      saveState();
+      render();
+    }
+
+    function render() {
+      state = loadState();
+      const cfg = state.config;
+      document.getElementById('cfgBrandName').value = cfg.brandName || 'NexaPay';
+      document.getElementById('cfgBkashNum').value = cfg.bkashNumber || '01700000000';
+      document.getElementById('cfgNagadNum').value = cfg.nagadNumber || '01800000000';
+      document.getElementById('cfgComm').value = cfg.approvalCommission ?? 25;
+      document.getElementById('cfgMinDep').value = cfg.minDeposit ?? 2000;
+
+      Object.keys(cfg.logos || {}).forEach(k => {
+        const img = document.getElementById('prev-' + k);
+        if (!img) return;
+        if (cfg.logos[k]) { img.src = cfg.logos[k]; img.style.display = 'block'; }
+        else img.style.display = 'none';
+      });
+
+      document.getElementById('depositsBody').innerHTML = state.pendingDeposits.length
+        ? state.pendingDeposits.map(d => `
+            <tr>
+              <td>${d.email}</td><td>${(d.method || '').toUpperCase()}</td><td>${d.trxId}</td><td>৳${d.amount}</td>
+              <td style="display:flex; gap:6px;">
+                <button class="btn btn-success" onclick="approveDeposit(${d.id})">Approve</button>
+                <button class="btn btn-danger" onclick="rejectDeposit(${d.id})">Reject</button>
+              </td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="5" style="color:var(--muted);">No pending deposits</td></tr>`;
+
+      document.getElementById('usersBody').innerHTML = state.users.length
+        ? state.users.map(u => `
+            <tr>
+              <td>${u.name}</td><td>${u.email}</td><td>৳${Number(u.mainBalance || 0).toFixed(2)}</td>
+              <td>৳${Number(u.depositedApproved || 0).toFixed(2)}</td><td>${u.active ? 'Active' : 'Inactive'}</td>
+              <td style="display:flex; gap:6px;">
+                <button class="btn btn-outline" onclick="toggleUser('${u.email}')">${u.active ? 'Deactivate' : 'Activate'}</button>
+                <button class="btn btn-danger" onclick="deleteUser('${u.email}')">Delete</button>
+              </td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="6" style="color:var(--muted);">No users yet</td></tr>`;
+    }
+
+    if (sessionStorage.getItem('nexapay_admin_auth') === '1') {
+      document.getElementById('adminGate').style.display = 'none';
+      document.getElementById('adminApp').style.display = 'block';
+      render();
+    }
+  </script>
+</body>
+</html>
