@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -80,7 +80,7 @@
     <div class="flex items-center gap-2">
       <button
         id="header-auth-btn"
-        onclick="openAuthModal()"
+        onclick="handleHeaderAuthClick()"
         class="bg-primary-dynamic text-white text-sm font-semibold px-4 sm:px-5 py-2.5 rounded-xl shadow-sm transition active:scale-95 whitespace-nowrap"
       >
         Login / Sign Up
@@ -92,11 +92,20 @@
   <div class="flex flex-1 relative overflow-x-hidden">
     <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/30 backdrop-blur-[1px] z-30 hidden lg:hidden"></div>
 
-    <!-- Collapsible Main Menu Sidebar (Admin Panel removed for separate /admin URL) -->
+    <!-- Collapsible Main Menu Sidebar -->
     <aside id="sidebar" class="fixed lg:sticky top-16 left-0 z-30 h-[calc(100vh-4rem)] w-64 shrink-0 bg-white border-r border-slate-200 flex flex-col overflow-y-auto -translate-x-full lg:translate-x-0">
       <div class="px-4 pt-5 pb-2">
         <p class="text-[11px] font-bold tracking-wider text-slate-400 uppercase px-2 mb-2">MAIN MENU</p>
         <nav id="sidebar-nav" class="flex flex-col gap-1"></nav>
+      </div>
+      <div class="mt-auto p-4 border-t border-slate-100 space-y-2">
+        <a href="/admin" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          <i data-lucide="shield-check" class="w-4 h-4"></i> Open Admin Panel (/admin)
+        </a>
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+          <p class="text-[11px] font-semibold text-slate-500">Live Sync Enabled</p>
+          <p class="text-[10px] text-slate-400 mt-0.5 leading-relaxed">Local storage &amp; Supabase settings sync automatically.</p>
+        </div>
       </div>
     </aside>
 
@@ -146,37 +155,37 @@
           <button onclick="switchView('deposit')" class="bg-white hover:border-blue-300 hover:shadow-soft transition rounded-xl border border-slate-200 p-4 text-left shadow-card group">
             <div class="flex items-center gap-2 font-semibold text-slate-900 text-sm group-hover:text-blue-600">
               <i data-lucide="plus" class="w-4 h-4 text-slate-700 group-hover:text-blue-600"></i>
-              <span>Deposit</span>
+              <span id="qa-1-title">Deposit</span>
             </div>
-            <p class="text-xs text-slate-400 mt-1">Add money</p>
+            <p id="qa-1-sub" class="text-xs text-slate-400 mt-1">Add money</p>
           </button>
           <button onclick="switchView('withdraw')" class="bg-white hover:border-blue-300 hover:shadow-soft transition rounded-xl border border-slate-200 p-4 text-left shadow-card group">
             <div class="flex items-center gap-2 font-semibold text-slate-900 text-sm group-hover:text-blue-600">
               <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-700 group-hover:text-blue-600"></i>
-              <span>Withdraw</span>
+              <span id="qa-2-title">Withdraw</span>
             </div>
-            <p class="text-xs text-slate-400 mt-1">Cash out</p>
+            <p id="qa-2-sub" class="text-xs text-slate-400 mt-1">Cash out</p>
           </button>
           <button onclick="switchView('gateway')" class="bg-white hover:border-blue-300 hover:shadow-soft transition rounded-xl border border-slate-200 p-4 text-left shadow-card group">
             <div class="flex items-center gap-2 font-semibold text-slate-900 text-sm group-hover:text-blue-600">
               <i data-lucide="credit-card" class="w-4 h-4 text-slate-700 group-hover:text-blue-600"></i>
-              <span>Gateway</span>
+              <span id="qa-3-title">Gateway</span>
             </div>
-            <p class="text-xs text-slate-400 mt-1">Manage accounts</p>
+            <p id="qa-3-sub" class="text-xs text-slate-400 mt-1">Manage accounts</p>
           </button>
           <button onclick="switchView('history')" class="bg-white hover:border-blue-300 hover:shadow-soft transition rounded-xl border border-slate-200 p-4 text-left shadow-card group">
             <div class="flex items-center gap-2 font-semibold text-slate-900 text-sm group-hover:text-blue-600">
               <i data-lucide="history" class="w-4 h-4 text-slate-700 group-hover:text-blue-600"></i>
-              <span>History</span>
+              <span id="qa-4-title">History</span>
             </div>
-            <p class="text-xs text-slate-400 mt-1">Transactions</p>
+            <p id="qa-4-sub" class="text-xs text-slate-400 mt-1">Transactions</p>
           </button>
         </div>
 
         <div id="section-promo-links">
           <h2 id="promo-heading" class="text-sm font-bold text-slate-900 mb-3">Work Website</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <a id="promo-1-link" href="#" target="_blank" rel="noopener noreferrer" class="promo-card-1 border border-slate-200/80 hover:border-blue-300 rounded-xl p-4 flex items-center gap-3.5 transition shadow-card">
+            <a id="promo-1-link" href="#promo1" target="_blank" rel="noopener noreferrer" onclick="return handlePromoClick(1)" class="promo-card-1 border border-slate-200/80 hover:border-blue-300 rounded-xl p-4 flex items-center gap-3.5 transition shadow-card">
               <div id="promo-1-logo-box" class="w-11 h-11 rounded-xl bg-white shadow-sm flex items-center justify-center shrink-0 text-slate-800 overflow-hidden">
                 <i data-lucide="sparkles" class="w-5 h-5 text-blue-600"></i>
               </div>
@@ -185,7 +194,7 @@
                 <p id="promo-1-title" class="text-sm font-bold text-slate-900 truncate">Website One</p>
               </div>
             </a>
-            <a id="promo-2-link" href="#" target="_blank" rel="noopener noreferrer" class="promo-card-2 border border-slate-200/80 hover:border-emerald-300 rounded-xl p-4 flex items-center gap-3.5 transition shadow-card">
+            <a id="promo-2-link" href="#promo2" target="_blank" rel="noopener noreferrer" onclick="return handlePromoClick(2)" class="promo-card-2 border border-slate-200/80 hover:border-emerald-300 rounded-xl p-4 flex items-center gap-3.5 transition shadow-card">
               <div id="promo-2-logo-box" class="w-11 h-11 rounded-xl bg-white shadow-sm flex items-center justify-center shrink-0 text-slate-800 overflow-hidden">
                 <i data-lucide="sparkle" class="w-5 h-5 text-emerald-500"></i>
               </div>
@@ -446,9 +455,12 @@
 
       <!-- 7. MY ACCOUNT VIEW -->
       <section id="view-account" class="view-section hidden space-y-5">
-        <div>
-          <h1 class="text-2xl font-bold text-slate-900">My Account</h1>
-          <p class="text-sm text-slate-500 mt-0.5">Profile and security settings</p>
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-900">My Account</h1>
+            <p class="text-sm text-slate-500 mt-0.5">Profile and security settings</p>
+          </div>
+          <button onclick="logoutUser()" class="px-4 py-2 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition">Logout</button>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-card max-w-xl space-y-4">
           <div class="flex items-center gap-4">
@@ -491,7 +503,7 @@
   <!-- Chat Widget -->
   <div id="chat-widget" class="fixed bottom-20 right-5 z-40 w-80 max-w-[calc(100vw-2.5rem)] bg-white rounded-2xl border border-slate-200 shadow-2xl hidden flex-col overflow-hidden">
     <div class="bg-[#10b981] text-white px-4 py-3 flex items-center justify-between">
-      <span class="font-bold text-sm">Live Support (Demo)</span>
+      <span class="font-bold text-sm">Live Support</span>
       <button onclick="toggleChatWidget()" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
     </div>
     <div class="p-4 h-48 overflow-y-auto space-y-2 text-xs bg-slate-50">
@@ -512,7 +524,7 @@
         <button type="button" id="auth-tab-login" onclick="setAuthMode('login')" class="flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-500">Login</button>
       </div>
       <h2 id="auth-modal-title" class="text-lg font-bold text-slate-900">Create Account</h2>
-      <p class="text-xs text-slate-500 mt-0.5 mb-4">Sign up or log in to access your NexaPay wallet</p>
+      <p class="text-xs text-slate-500 mt-0.5 mb-4">New users appear directly in Admin → Users Management</p>
       <form onsubmit="handleAuthSubmit(event)" class="space-y-3">
         <div id="auth-name-wrap">
           <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name</label>
@@ -534,6 +546,8 @@
   <script>
     const STORAGE_KEY = 'nexapay_final_preview_cfg_v1';
     const USERS_KEY = 'nexapay_final_preview_users_v1';
+    const SESSION_KEY = 'nexapay_active_session_v1';
+    const SB_CFG_KEY = 'nexapay_supabase_cfg_v1';
 
     const DEFAULT_CONFIG = {
       brandName: 'NexaPay',
@@ -542,8 +556,6 @@
       nagadLogoBase64: '',
       promo1LogoBase64: '',
       promo2LogoBase64: '',
-      promo1Url: '#',
-      promo2Url: '#',
       bkashDepositNumber: '01700-000000',
       nagadDepositNumber: '01800-000000',
       minDepositAmount: 2000,
@@ -562,8 +574,10 @@
       promoHeading: 'Work Website',
       promo1Label: 'WORK SITE 1',
       promo1Title: 'Website One',
+      promo1Url: '',
       promo2Label: 'WORK SITE 2',
       promo2Title: 'Website Two',
+      promo2Url: '',
       ratesHeading: 'Gateway Commission Rates',
       rateBkashPersonal: '2.5%',
       rateBkashAgent: '3.5%',
@@ -603,7 +617,6 @@
       { id: 'req_2', sender: '01855-339922', method: 'Nagad Personal', amount: 5000, trxId: 'NGD4P71Q9' }
     ];
 
-    // Admin Panel removed from main menu so it lives exclusively on /admin
     const NAV_ITEMS = [
       { id: 'dashboard', label: 'Dashboard', icon: 'home' },
       { id: 'deposit', label: 'Deposit', icon: 'plus-circle' },
@@ -625,6 +638,7 @@
       } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
     }
+    function saveConfig() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig)); } catch (e) {} }
     function loadUsers() {
       try {
         const saved = localStorage.getItem(USERS_KEY);
@@ -636,6 +650,21 @@
       return JSON.parse(JSON.stringify(DEFAULT_USERS));
     }
     function saveUsers() { try { localStorage.setItem(USERS_KEY, JSON.stringify(usersList)); } catch (e) {} }
+    function restoreSession() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+        if (saved && saved.userId && saved.loggedIn) {
+          const found = usersList.find(u => u.id === saved.userId);
+          if (found) {
+            activeUserId = found.id;
+            isLoggedIn = true;
+          }
+        }
+      } catch (e) {}
+    }
+    function persistSession() {
+      try { localStorage.setItem(SESSION_KEY, JSON.stringify({ userId: activeUserId, loggedIn: isLoggedIn })); } catch (e) {}
+    }
     function getActiveUser() { return usersList.find(u => u.id === activeUserId) || usersList[0] || null; }
     function formatBDT(amount) { return '৳ ' + Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function setText(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
@@ -660,26 +689,25 @@
           : `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><path d="M16 3L29 16L16 29L3 16L16 3Z" fill="#0f294a"/><path d="M16 8L24 16L16 24L8 16L16 8Z" fill="#38bdf8" fill-opacity="0.3"/><path d="M11 16L15 20L21 12" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       }
 
-      const bkashBox = document.getElementById('dep-bkash-logo-box');
-      if (bkashBox) bkashBox.innerHTML = appConfig.bkashLogoBase64 ? `<img src="${appConfig.bkashLogoBase64}" class="w-full h-full object-cover" />` : `<span class="text-sm font-extrabold text-pink-600">bKash</span>`;
-      const nagadBox = document.getElementById('dep-nagad-logo-box');
-      if (nagadBox) nagadBox.innerHTML = appConfig.nagadLogoBase64 ? `<img src="${appConfig.nagadLogoBase64}" class="w-full h-full object-cover" />` : `<span class="text-sm font-extrabold text-orange-600">Nagad</span>`;
+      const bkashContent = appConfig.bkashLogoBase64 ? `<img src="${appConfig.bkashLogoBase64}" class="w-full h-full object-cover" />` : `<span class="text-sm font-extrabold text-pink-600">bKash</span>`;
+      const nagadContent = appConfig.nagadLogoBase64 ? `<img src="${appConfig.nagadLogoBase64}" class="w-full h-full object-cover" />` : `<span class="text-sm font-extrabold text-orange-600">Nagad</span>`;
+      ['dep-bkash-logo-box'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = bkashContent; });
+      ['dep-nagad-logo-box'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = nagadContent; });
 
       const p1Box = document.getElementById('promo-1-logo-box');
-      if (p1Box) p1Box.innerHTML = appConfig.promo1LogoBase64 ? `<img src="${appConfig.promo1LogoBase64}" class="w-full h-full object-cover" />` : `<i data-lucide="sparkles" class="w-5 h-5 text-blue-600"></i>`;
+      if (p1Box && appConfig.promo1LogoBase64) p1Box.innerHTML = `<img src="${appConfig.promo1LogoBase64}" class="w-full h-full object-cover" />`;
       const p2Box = document.getElementById('promo-2-logo-box');
-      if (p2Box) p2Box.innerHTML = appConfig.promo2LogoBase64 ? `<img src="${appConfig.promo2LogoBase64}" class="w-full h-full object-cover" />` : `<i data-lucide="sparkle" class="w-5 h-5 text-emerald-500"></i>`;
+      if (p2Box && appConfig.promo2LogoBase64) p2Box.innerHTML = `<img src="${appConfig.promo2LogoBase64}" class="w-full h-full object-cover" />`;
 
       const p1Link = document.getElementById('promo-1-link');
-      if (p1Link) p1Link.href = appConfig.promo1Url || '#';
+      if (p1Link) p1Link.href = appConfig.promo1Url || '#promo1';
       const p2Link = document.getElementById('promo-2-link');
-      if (p2Link) p2Link.href = appConfig.promo2Url || '#';
+      if (p2Link) p2Link.href = appConfig.promo2Url || '#promo2';
 
       setText('header-auth-btn', isLoggedIn ? (getActiveUser()?.name || 'Account') : appConfig.authBtnText);
       setText('live-chat-btn-text', appConfig.liveChatText);
       setText('dash-title', appConfig.dashTitle);
       setText('dash-subtitle', appConfig.dashSubtitle);
-      setText('dash-overview-badge', appConfig.dashOverviewBadge);
       setText('min-deposit-value', '৳ ' + Number(appConfig.minDepositAmount || 2000).toLocaleString('en-US'));
       setText('dep-min-hint', '৳ ' + Number(appConfig.minDepositAmount || 2000).toLocaleString('en-US'));
       setText('promo-1-title', appConfig.promo1Title);
@@ -710,6 +738,26 @@
 
       selectDepositMethod(selectedDepositMethod);
       renderGatewayView();
+    }
+
+    function handlePromoClick(num) {
+      const url = num === 1 ? appConfig.promo1Url : appConfig.promo2Url;
+      if (url && /^https?:\/\//i.test(url)) return true;
+      showToast('অ্যাডমিন প্যানেল থেকে এই ওয়েবসাইটের লিংক সেট করুন।', 'info');
+      return false;
+    }
+
+    function handleHeaderAuthClick() {
+      if (isLoggedIn) switchView('account');
+      else openAuthModal();
+    }
+
+    function logoutUser() {
+      isLoggedIn = false;
+      persistSession();
+      applyConfigToUI();
+      switchView('dashboard');
+      showToast('Logged out.', 'info');
     }
 
     function selectDepositMethod(method) {
@@ -815,12 +863,14 @@
         activeUserId = newUser.id;
         isLoggedIn = true;
         saveUsers();
+        persistSession();
         applyConfigToUI();
         showToast('Account created & logged in!', 'success');
       } else {
         const found = usersList.find(u => u.contact === contact);
         if (found) activeUserId = found.id;
         isLoggedIn = true;
+        persistSession();
         applyConfigToUI();
         showToast('Logged in successfully!', 'success');
       }
@@ -968,11 +1018,55 @@
       setTimeout(() => el.remove(), 2600);
     }
 
+    async function syncConfigFromSupabase() {
+      try {
+        const sb = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
+        if (!sb || !sb.url || !sb.key) return;
+        const res = await fetch(`${sb.url}/rest/v1/site_settings?id=eq.1&select=*`, {
+          headers: { 'apikey': sb.key, 'Authorization': `Bearer ${sb.key}` }
+        });
+        if (!res.ok) return;
+        const rows = await res.json();
+        const row = Array.isArray(rows) ? rows[0] : null;
+        if (!row) return;
+        appConfig = {
+          ...appConfig,
+          brandName: row.brand_name || appConfig.brandName,
+          primaryColor: row.primary_color || appConfig.primaryColor,
+          bkashDepositNumber: row.bkash_deposit_number || appConfig.bkashDepositNumber,
+          nagadDepositNumber: row.nagad_deposit_number || appConfig.nagadDepositNumber,
+          minDepositAmount: Number(row.min_deposit_amount ?? appConfig.minDepositAmount),
+          rateBkashPersonal: row.rate_bkash_personal || appConfig.rateBkashPersonal,
+          rateBkashAgent: row.rate_bkash_agent || appConfig.rateBkashAgent,
+          rateNagadPersonal: row.rate_nagad_personal || appConfig.rateNagadPersonal,
+          rateNagadAgent: row.rate_nagad_agent || appConfig.rateNagadAgent,
+          commissionPerApproval: Number(row.commission_per_approval ?? appConfig.commissionPerApproval),
+          promo1Title: row.promo1_title || appConfig.promo1Title,
+          promo2Title: row.promo2_title || appConfig.promo2Title
+        };
+        saveConfig();
+        applyConfigToUI();
+      } catch (e) {}
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY || e.key === USERS_KEY) {
+        appConfig = loadConfig();
+        usersList = loadUsers();
+        restoreSession();
+        applyConfigToUI();
+        renderUserHistory();
+      }
+    });
+
     window.addEventListener('DOMContentLoaded', () => {
+      restoreSession();
       renderSidebar();
       applyConfigToUI();
       renderUserHistory();
       renderLiveActivity();
+      syncConfigFromSupabase();
+      setInterval(syncConfigFromSupabase, 10000);
       setInterval(pushRandomLiveActivity, 3200);
       if (window.lucide) lucide.createIcons();
     });
