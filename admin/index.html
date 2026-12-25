@@ -162,6 +162,41 @@
     const ADMIN_PASS_KEY = 'nexapay_admin_pass_v1';
     const SB_CFG_KEY = 'nexapay_supabase_cfg_v1';
     const DEFAULT_ADMIN_PASS = 'admin123';
+    const DEFAULT_CONFIG = {
+      brandName: 'NexaPay',
+      logoBase64: '',
+      bkashLogoBase64: '',
+      nagadLogoBase64: '',
+      promo1LogoBase64: '',
+      promo2LogoBase64: '',
+      bkashDepositNumber: '01700-000000',
+      nagadDepositNumber: '01800-000000',
+      minDepositAmount: 2000,
+      primaryColor: '#2563eb',
+      dashTitle: 'Dashboard',
+      promo1Title: 'Website One',
+      promo1Url: '',
+      promo2Title: 'Website Two',
+      promo2Url: '',
+      rateBkashPersonal: '2.5%',
+      rateBkashAgent: '3.5%',
+      rateNagadPersonal: '2.5%',
+      rateNagadAgent: '3.5%',
+      commissionPerApproval: 50,
+      visibility: { heroWallet: true, statsGrid: true, quickActions: true, promoLinks: true, commRates: true, liveActivity: true, liveChatBtn: true }
+    };
+    function loadConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+          return { ...DEFAULT_CONFIG, ...saved, visibility: { ...DEFAULT_CONFIG.visibility, ...(saved.visibility || {}) } };
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+    }
+    let appConfig = loadConfig();
+    let usersList = loadUsers();
+    let editingUserId = null;
     function getAdminPasscode() {
       return localStorage.getItem(ADMIN_PASS_KEY) || DEFAULT_ADMIN_PASS;
     }
@@ -201,6 +236,7 @@
     async function pushConfigToSupabase() {
       const { url, key } = getSupabaseConfig();
       if (!url || !key) return showToast('আগে Supabase URL এবং Key দিন!');
+      appConfig = loadConfig();
       try {
         const res = await fetch(`${url}/rest/v1/site_settings?id=eq.1`, {
           method: 'PATCH',
