@@ -47,6 +47,7 @@
       <button onclick="switchAdminTab('rates')" id="tab-btn-rates" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">3. Commission Rates</button>
       <button onclick="switchAdminTab('users')" id="tab-btn-users" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">4. Users &amp; Balances</button>
       <button onclick="switchAdminTab('layout')" id="tab-btn-layout" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">5. Layout</button>
+      <button onclick="switchAdminTab('security')" id="tab-btn-security" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">6. Security &amp; Sync</button>
     </div>
 
     <!-- TAB 1: BRAND & LOGOS -->
@@ -127,41 +128,109 @@
       <h2 class="text-sm font-bold text-slate-900 mb-4">Show / Hide Dashboard Sections</h2>
       <div id="visibility-toggles-container" class="divide-y divide-slate-100"></div>
     </div>
+
+    <!-- TAB 6: SECURITY & SUPABASE SYNC -->
+    <div id="admin-tab-security" class="admin-tab-panel hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-6">
+      <div>
+        <h2 class="text-sm font-bold text-slate-900">Change Admin Passcode</h2>
+        <p class="text-xs text-slate-500 mt-0.5">প্যানেল থেকেই অ্যাডমিন প্যানেলের পাসকোড পরিবর্তন করুন</p>
+        <form onsubmit="changeAdminPasscode(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3 max-w-2xl">
+          <input id="current-admin-pass" type="password" required placeholder="Current Passcode" class="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
+          <input id="new-admin-pass" type="password" required minlength="4" placeholder="New Passcode (min 4)" class="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
+          <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Update Passcode</button>
+        </form>
+      </div>
+
+      <div class="pt-5 border-t border-slate-100 space-y-3">
+        <h2 class="text-sm font-bold text-slate-900">Supabase Multi-Device Live Sync</h2>
+        <p class="text-xs text-slate-500">Supabase Project URL এবং Anon Key দিলে যেকোনো ডিভাইসে সাথে সাথে পরিবর্তন সিঙ্ক হবে।</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
+          <input id="sb-url" type="url" placeholder="https://xxxx.supabase.co" class="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono" />
+          <input id="sb-key" type="password" placeholder="Supabase anon public key" class="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono" />
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="saveSupabaseConfig()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Save &amp; Connect</button>
+          <button type="button" onclick="pushConfigToSupabase()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Push Now to All Devices</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
     const STORAGE_KEY = 'nexapay_final_preview_cfg_v1';
     const USERS_KEY = 'nexapay_final_preview_users_v1';
-    const ADMIN_PASS = 'admin123';
+    const ADMIN_PASS_KEY = 'nexapay_admin_pass_v1';
+    const SB_CFG_KEY = 'nexapay_supabase_cfg_v1';
+    const DEFAULT_ADMIN_PASS = 'admin123';
+    function getAdminPasscode() {
+      return localStorage.getItem(ADMIN_PASS_KEY) || DEFAULT_ADMIN_PASS;
+    }
 
-    const DEFAULT_CONFIG = {
-      brandName: 'NexaPay',
-      primaryColor: '#2563eb',
-      bkashDepositNumber: '01700-000000',
-      nagadDepositNumber: '01800-000000',
-      minDepositAmount: 2000,
-      dashTitle: 'Dashboard',
-      promo1Title: 'Website One',
-      promo1Url: '#',
-      promo2Title: 'Website Two',
-      promo2Url: '#',
-      rateBkashPersonal: '2.5%',
-      rateBkashAgent: '3.5%',
-      rateNagadPersonal: '2.5%',
-      rateNagadAgent: '3.5%',
-      commissionPerApproval: 50,
-      visibility: { heroWallet: true, statsGrid: true, quickActions: true, promoLinks: true, commRates: true, liveActivity: true, liveChatBtn: true }
-    };
+    function unlockAdmin(e) {
+      e.preventDefault();
+      if (document.getElementById('admin-pass-input').value !== getAdminPasscode()) return showToast('ভুল পাসকোড!');
+      sessionStorage.setItem('nexapay_admin_ok', '1');
+      document.getElementById('admin-gate').classList.add('hidden');
+      document.getElementById('admin-app').classList.remove('hidden');
+      initAdminUI();
+    }
+    function lockAdmin() { sessionStorage.removeItem('nexapay_admin_ok'); location.reload(); }
 
-    let appConfig = loadConfig();
-    let usersList = loadUsers();
-    let editingUserId = null;
+    function changeAdminPasscode(e) {
+      e.preventDefault();
+      const cur = document.getElementById('current-admin-pass').value;
+      const next = document.getElementById('new-admin-pass').value.trim();
+      if (cur !== getAdminPasscode()) return showToast('বর্তমান পাসকোড সঠিক নয়!');
+      if (next.length < 4) return showToast('নতুন পাসকোড কমপক্ষে ৪ অক্ষরের হতে হবে!');
+      localStorage.setItem(ADMIN_PASS_KEY, next);
+      e.target.reset();
+      showToast('অ্যাডমিন পাসকোড সফলভাবে পরিবর্তন হয়েছে!', 'success');
+    }
 
-    function loadConfig() {
+    function getSupabaseConfig() {
+      try { return JSON.parse(localStorage.getItem(SB_CFG_KEY)) || { url: '', key: '' }; } catch { return { url: '', key: '' }; }
+    }
+
+    function saveSupabaseConfig() {
+      const url = document.getElementById('sb-url').value.trim().replace(/\/+$/, '');
+      const key = document.getElementById('sb-key').value.trim();
+      localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, key }));
+      showToast('Supabase কনফিগারেশন সেভ হয়েছে!', 'success');
+    }
+
+    async function pushConfigToSupabase() {
+      const { url, key } = getSupabaseConfig();
+      if (!url || !key) return showToast('আগে Supabase URL এবং Key দিন!');
       try {
-        const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        return s ? { ...DEFAULT_CONFIG, ...s, visibility: { ...DEFAULT_CONFIG.visibility, ...(s.visibility || {}) } } : JSON.parse(JSON.stringify(DEFAULT_CONFIG));
-      } catch { return JSON.parse(JSON.stringify(DEFAULT_CONFIG)); }
+        const res = await fetch(`${url}/rest/v1/site_settings?id=eq.1`, {
+          method: 'PATCH',
+          headers: {
+            'apikey': key,
+            'Authorization': `Bearer ${key}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=representation'
+          },
+          body: JSON.stringify({
+            brand_name: appConfig.brandName,
+            primary_color: appConfig.primaryColor,
+            bkash_deposit_number: appConfig.bkashDepositNumber,
+            nagad_deposit_number: appConfig.nagadDepositNumber,
+            min_deposit_amount: Number(appConfig.minDepositAmount || 2000),
+            rate_bkash_personal: appConfig.rateBkashPersonal,
+            rate_bkash_agent: appConfig.rateBkashAgent,
+            rate_nagad_personal: appConfig.rateNagadPersonal,
+            rate_nagad_agent: appConfig.rateNagadAgent,
+            commission_per_approval: Number(appConfig.commissionPerApproval || 50),
+            promo1_title: appConfig.promo1Title,
+            promo2_title: appConfig.promo2Title,
+            updated_at: new Date().toISOString()
+          })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        showToast('সব ডিভাইসে লাইভ সিঙ্ক পুশ হয়েছে!', 'success');
+      } catch (err) {
+        showToast('Supabase সিঙ্ক ব্যর্থ: ' + err.message);
+      }
     }
     function saveConfig() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig)); }
     function loadUsers() {
@@ -290,7 +359,17 @@
     }
 
     function resetToDefaults() { appConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG)); saveConfig(); initAdminUI(); showToast('Reset to default!'); }
-    function initAdminUI() { appConfig = loadConfig(); populateInputs(); renderAdminUsers(); renderVisibilityToggles(); }
+    function initAdminUI() {
+      appConfig = loadConfig();
+      populateInputs();
+      renderAdminUsers();
+      renderVisibilityToggles();
+      const sb = getSupabaseConfig();
+      const uEl = document.getElementById('sb-url');
+      const kEl = document.getElementById('sb-key');
+      if (uEl) uEl.value = sb.url || '';
+      if (kEl) kEl.value = sb.key || '';
+    }
 
     if (sessionStorage.getItem('nexapay_admin_ok') === '1') {
       document.getElementById('admin-gate').classList.add('hidden');
