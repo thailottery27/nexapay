@@ -1028,7 +1028,10 @@
             'Cache-Control': 'no-cache'
           }
         });
-        if (!res.ok) return;
+        if (!res.ok) {
+          console.warn('Supabase sync failed:', res.status, await res.text());
+          return;
+        }
         const rows = await res.json();
         const row = Array.isArray(rows) ? rows[0] : null;
         if (!row) return;
@@ -1052,7 +1055,9 @@
         saveConfig();
         applyConfigToUI();
         selectDepositMethod(selectedDepositMethod);
-      } catch (e) {}
+      } catch (e) {
+        console.warn('Supabase sync error:', e);
+      }
     }
 
     window.addEventListener('storage', (e) => {
