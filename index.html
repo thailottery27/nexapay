@@ -1020,8 +1020,13 @@
       try {
         const sb = getActiveSupabaseConfig();
         if (!sb.url || !sb.key) return;
-        const res = await fetch(`${sb.url}/rest/v1/site_settings?id=eq.1&select=*`, {
-          headers: { 'apikey': sb.key, 'Authorization': `Bearer ${sb.key}` }
+        const res = await fetch(`${sb.url}/rest/v1/site_settings?id=eq.1&select=*&t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: {
+            'apikey': sb.key,
+            'Authorization': `Bearer ${sb.key}`,
+            'Cache-Control': 'no-cache'
+          }
         });
         if (!res.ok) return;
         const rows = await res.json();
@@ -1029,23 +1034,24 @@
         if (!row) return;
         appConfig = {
           ...appConfig,
-          brandName: row.brand_name || appConfig.brandName,
-          primaryColor: row.primary_color || appConfig.primaryColor,
-          bkashDepositNumber: row.bkash_deposit_number || appConfig.bkashDepositNumber,
-          nagadDepositNumber: row.nagad_deposit_number || appConfig.nagadDepositNumber,
+          brandName: row.brand_name ?? appConfig.brandName,
+          primaryColor: row.primary_color ?? appConfig.primaryColor,
+          bkashDepositNumber: row.bkash_deposit_number ?? appConfig.bkashDepositNumber,
+          nagadDepositNumber: row.nagad_deposit_number ?? appConfig.nagadDepositNumber,
           minDepositAmount: Number(row.min_deposit_amount ?? appConfig.minDepositAmount),
-          rateBkashPersonal: row.rate_bkash_personal || appConfig.rateBkashPersonal,
-          rateBkashAgent: row.rate_bkash_agent || appConfig.rateBkashAgent,
-          rateNagadPersonal: row.rate_nagad_personal || appConfig.rateNagadPersonal,
-          rateNagadAgent: row.rate_nagad_agent || appConfig.rateNagadAgent,
+          rateBkashPersonal: row.rate_bkash_personal ?? appConfig.rateBkashPersonal,
+          rateBkashAgent: row.rate_bkash_agent ?? appConfig.rateBkashAgent,
+          rateNagadPersonal: row.rate_nagad_personal ?? appConfig.rateNagadPersonal,
+          rateNagadAgent: row.rate_nagad_agent ?? appConfig.rateNagadAgent,
           commissionPerApproval: Number(row.commission_per_approval ?? appConfig.commissionPerApproval),
-          promo1Title: row.promo1_title || appConfig.promo1Title,
-          promo2Title: row.promo2_title || appConfig.promo2Title,
+          promo1Title: row.promo1_title ?? appConfig.promo1Title,
+          promo2Title: row.promo2_title ?? appConfig.promo2Title,
           promo1Url: row.promo1_url ?? appConfig.promo1Url,
           promo2Url: row.promo2_url ?? appConfig.promo2Url
         };
         saveConfig();
         applyConfigToUI();
+        selectDepositMethod(selectedDepositMethod);
       } catch (e) {}
     }
 
