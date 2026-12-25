@@ -143,10 +143,10 @@
 
       <div class="pt-5 border-t border-slate-100 space-y-3">
         <h2 class="text-sm font-bold text-slate-900">Supabase Multi-Device Live Sync</h2>
-        <p class="text-xs text-slate-500">Supabase Project URL এবং Anon Key দিলে যেকোনো ডিভাইসে সাথে সাথে পরিবর্তন সিঙ্ক হবে।</p>
+        <p class="text-xs text-slate-500">Supabase Project URL এবং API Key ইতিমধ্যে কানেক্ট করা আছে। যেকোনো পরিবর্তনের পর <strong>Push Now to All Devices</strong> চাপুন।</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
-          <input id="sb-url" type="url" placeholder="https://xxxx.supabase.co" class="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono" />
-          <input id="sb-key" type="password" placeholder="Supabase anon public key" class="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono" />
+          <input id="sb-url" type="url" placeholder="https://zweqlxtjqqieqlzcgbmb.supabase.co" class="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono" />
+          <input id="sb-key" type="password" placeholder="Supabase API key" class="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono" />
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="saveSupabaseConfig()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Save &amp; Connect</button>
@@ -162,6 +162,11 @@
     const ADMIN_PASS_KEY = 'nexapay_admin_pass_v1';
     const SB_CFG_KEY = 'nexapay_supabase_cfg_v1';
     const DEFAULT_ADMIN_PASS = 'admin123';
+    const DEFAULT_SUPABASE = {
+      url: 'https://zweqlxtjqqieqlzcgbmb.supabase.co',
+      key: 'sb_publishable_gTno9PfPlY0v73uiEhpGrQ_nCwCH6ju'
+    };
+
     const DEFAULT_CONFIG = {
       brandName: 'NexaPay',
       logoBase64: '',
@@ -185,6 +190,7 @@
       commissionPerApproval: 50,
       visibility: { heroWallet: true, statsGrid: true, quickActions: true, promoLinks: true, commRates: true, liveActivity: true, liveChatBtn: true }
     };
+
     function loadConfig() {
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -197,10 +203,8 @@
     let appConfig = loadConfig();
     let usersList = loadUsers();
     let editingUserId = null;
-    function getAdminPasscode() {
-      return localStorage.getItem(ADMIN_PASS_KEY) || DEFAULT_ADMIN_PASS;
-    }
 
+    function getAdminPasscode() { return localStorage.getItem(ADMIN_PASS_KEY) || DEFAULT_ADMIN_PASS; }
     function unlockAdmin(e) {
       e.preventDefault();
       if (document.getElementById('admin-pass-input').value !== getAdminPasscode()) return showToast('ভুল পাসকোড!');
@@ -223,12 +227,20 @@
     }
 
     function getSupabaseConfig() {
-      try { return JSON.parse(localStorage.getItem(SB_CFG_KEY)) || { url: '', key: '' }; } catch { return { url: '', key: '' }; }
+      try {
+        const saved = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
+        return {
+          url: (saved?.url || DEFAULT_SUPABASE.url).replace(/\/+$/, ''),
+          key: saved?.key || DEFAULT_SUPABASE.key
+        };
+      } catch {
+        return DEFAULT_SUPABASE;
+      }
     }
 
     function saveSupabaseConfig() {
-      const url = document.getElementById('sb-url').value.trim().replace(/\/+$/, '');
-      const key = document.getElementById('sb-key').value.trim();
+      const url = document.getElementById('sb-url').value.trim().replace(/\/+$/, '') || DEFAULT_SUPABASE.url;
+      const key = document.getElementById('sb-key').value.trim() || DEFAULT_SUPABASE.key;
       localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, key }));
       showToast('Supabase কনফিগারেশন সেভ হয়েছে!', 'success');
     }
@@ -259,6 +271,8 @@
             commission_per_approval: Number(appConfig.commissionPerApproval || 50),
             promo1_title: appConfig.promo1Title,
             promo2_title: appConfig.promo2Title,
+            promo1_url: appConfig.promo1Url || '',
+            promo2_url: appConfig.promo2Url || '',
             updated_at: new Date().toISOString()
           })
         });
@@ -268,12 +282,10 @@
         showToast('Supabase সিঙ্ক ব্যর্থ: ' + err.message);
       }
     }
+
     function saveConfig() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig)); }
     function loadUsers() {
-      try {
-        const s = JSON.parse(localStorage.getItem(USERS_KEY));
-        return Array.isArray(s) ? s : [];
-      } catch { return []; }
+      try { const s = JSON.parse(localStorage.getItem(USERS_KEY)); return Array.isArray(s) ? s : []; } catch { return []; }
     }
     function saveUsers() { localStorage.setItem(USERS_KEY, JSON.stringify(usersList)); }
     function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -286,16 +298,6 @@
       c.appendChild(el);
       setTimeout(() => el.remove(), 2400);
     }
-
-    function unlockAdmin(e) {
-      e.preventDefault();
-      if (document.getElementById('admin-pass-input').value !== ADMIN_PASS) return showToast('ভুল পাসকোড!');
-      sessionStorage.setItem('nexapay_admin_ok', '1');
-      document.getElementById('admin-gate').classList.add('hidden');
-      document.getElementById('admin-app').classList.remove('hidden');
-      initAdminUI();
-    }
-    function lockAdmin() { sessionStorage.removeItem('nexapay_admin_ok'); location.reload(); }
 
     function switchAdminTab(tabId) {
       document.querySelectorAll('.admin-tab-panel').forEach(p => p.classList.add('hidden'));
