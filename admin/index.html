@@ -1,131 +1,981 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NexaPay — Admin Panel</title>
+  <title>NexaPay — Dashboard</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            primary: { 50: '#eff6ff', 100: '#dbeafe', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8' },
+            emeraldCustom: '#10b981',
+          },
+          boxShadow: {
+            soft: '0 2px 10px -2px rgba(15, 23, 42, 0.05), 0 1px 3px -1px rgba(15, 23, 42, 0.03)',
+            card: '0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.03)',
+          }
+        }
+      }
+    };
+  </script>
   <style>
-    :root { --primary:#2563eb; --bg:#0f172a; --surface:#1e293b; --surface-2:#0b1220; --text:#f8fafc; --muted:#94a3b8; --border:#334155; --success:#16a34a; --danger:#dc2626; }
-    * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; }
-    body { background:var(--bg); color:var(--text); min-height:100vh; padding:20px; }
-    .wrap { max-width:1120px; margin:0 auto; }
-    .topbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
-    .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px; margin-bottom:16px; }
-    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
-    .field { margin-bottom:12px; }
-    .field label { display:block; font-size:13px; color:var(--muted); margin-bottom:6px; font-weight:600; }
-    .field input { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:14px; }
-    .btn { border:none; border-radius:10px; padding:10px 14px; font-weight:700; cursor:pointer; font-size:13px; }
-    .btn-primary { background:var(--primary); color:#fff; }
-    .btn-success { background:var(--success); color:#fff; }
-    .btn-danger { background:var(--danger); color:#fff; }
-    .btn-outline { background:transparent; color:var(--text); border:1px solid var(--border); }
-    .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
-    .table-wrap { overflow-x:auto; }
-    table { width:100%; border-collapse:collapse; font-size:13px; }
-    th, td { padding:11px 10px; border-bottom:1px solid var(--border); text-align:left; }
-    th { color:var(--muted); }
-    .preview-thumb { width:44px; height:44px; border-radius:10px; object-fit:cover; border:1px solid var(--border); margin-top:6px; display:none; }
-    .toast { position:fixed; bottom:20px; right:20px; background:#fff; color:#0f172a; padding:12px 16px; border-radius:10px; font-weight:700; font-size:13px; display:none; }
-    #adminGate { max-width:380px; margin:90px auto; }
+    :root { --primary-color: #2563eb; --primary-dark: #1d4ed8; }
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; -webkit-font-smoothing: antialiased; }
+    .bg-primary-dynamic { background-color: var(--primary-color); }
+    .bg-primary-dynamic:hover { background-color: var(--primary-dark); }
+    .text-primary-dynamic { color: var(--primary-color); }
+    .hero-gradient { background: linear-gradient(135deg, var(--primary-color) 0%, #3b82f6 100%); }
+    #sidebar { transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), width 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .promo-card-1 { background: linear-gradient(135deg, #f0f7ff 0%, #ecfdf5 100%); }
+    .promo-card-2 { background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%); }
   </style>
 </head>
-<body>
-  <div id="adminGate" class="card">
-    <h2 style="margin-bottom:8px;">Admin Access</h2>
-    <p style="color:var(--muted); font-size:13px; margin-bottom:14px;">পাসকোড দিন (ডিফল্ট: <code>admin123</code>)।</p>
-    <form onsubmit="unlockAdmin(event)">
-      <div class="field"><label>Admin Passcode</label><input type="password" id="adminPassInput" required placeholder="••••••••" /></div>
-      <button class="btn btn-primary" style="width:100%;" type="submit">Unlock Panel</button>
+<body class="bg-[#f8fafc] min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Sticky Header Bar -->
+  <header class="sticky top-0 z-40 h-16 bg-white border-b border-slate-200 px-3 sm:px-5 flex items-center justify-between shadow-sm">
+    <div class="flex items-center gap-3">
+      <button
+        id="menu-toggle-btn"
+        onclick="toggleSidebar()"
+        aria-label="Toggle Main Menu"
+        title="Show/Hide Main Menu"
+        class="w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 transition flex items-center justify-center text-slate-600 shadow-xs"
+      >
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+
+      <button onclick="switchView('dashboard')" class="flex items-center gap-2.5 focus:outline-none group">
+        <div id="header-logo-container" class="flex items-center justify-center">
+          <svg id="default-logo-svg" width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
+            <path d="M16 3L29 16L16 29L3 16L16 3Z" fill="#0f294a"/>
+            <path d="M16 8L24 16L16 24L8 16L16 8Z" fill="#38bdf8" fill-opacity="0.3"/>
+            <path d="M11 16L15 20L21 12" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span id="header-brand-text" class="text-xl font-extrabold tracking-tight flex items-center">
+          <span class="text-[#0f172a]">Nexa</span><span class="text-[#10b981]">Pay</span>
+        </span>
+      </button>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        id="header-auth-btn"
+        onclick="openAuthModal()"
+        class="bg-primary-dynamic text-white text-sm font-semibold px-4 sm:px-5 py-2.5 rounded-xl shadow-sm transition active:scale-95 whitespace-nowrap"
+      >
+        Login / Sign Up
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace Wrapper -->
+  <div class="flex flex-1 relative overflow-x-hidden">
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/30 backdrop-blur-[1px] z-30 hidden lg:hidden"></div>
+
+    <!-- Collapsible Main Menu Sidebar (Admin Panel removed for separate /admin URL) -->
+    <aside id="sidebar" class="fixed lg:sticky top-16 left-0 z-30 h-[calc(100vh-4rem)] w-64 shrink-0 bg-white border-r border-slate-200 flex flex-col overflow-y-auto -translate-x-full lg:translate-x-0">
+      <div class="px-4 pt-5 pb-2">
+        <p class="text-[11px] font-bold tracking-wider text-slate-400 uppercase px-2 mb-2">MAIN MENU</p>
+        <nav id="sidebar-nav" class="flex flex-col gap-1"></nav>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 max-w-5xl mx-auto w-full">
+
+      <!-- 1. DASHBOARD VIEW -->
+      <section id="view-dashboard" class="view-section space-y-5">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h1 id="dash-title" class="text-2xl font-bold text-slate-900 tracking-tight">Dashboard</h1>
+            <p id="dash-subtitle" class="text-sm text-slate-500 mt-0.5">Welcome to your NexaPay account</p>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs font-medium text-emerald-600 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-full shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span id="dash-overview-badge">Account Overview</span>
+          </div>
+        </div>
+
+        <div id="section-hero-wallet" class="hero-gradient rounded-2xl p-6 text-white shadow-md">
+          <p id="wallet-label" class="text-xs font-semibold uppercase tracking-wider text-blue-100">MAIN WALLET</p>
+          <p id="wallet-balance" class="text-3xl sm:text-4xl font-extrabold tracking-tight mt-2">৳ 0.00</p>
+          <p id="wallet-subtitle" class="text-xs text-blue-100 mt-1">Available balance</p>
+          <div class="flex flex-wrap items-center gap-3 mt-5">
+            <button onclick="switchView('deposit')" class="bg-white text-blue-600 hover:bg-blue-50 font-semibold text-sm px-5 py-2.5 rounded-xl shadow-sm transition active:scale-95 flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span id="wallet-deposit-btn">Deposit</span>
+            </button>
+            <button onclick="switchView('withdraw')" class="bg-white/15 hover:bg-white/25 border border-white/40 text-white font-semibold text-sm px-5 py-2.5 rounded-xl transition active:scale-95">
+              <span id="wallet-withdraw-btn">Withdraw</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="section-stats-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-card">
+            <p id="comm-wallet-label" class="text-xs font-semibold uppercase tracking-wider text-slate-400">COMMISSION WALLET</p>
+            <p id="comm-wallet-balance" class="text-xl font-bold text-slate-900 mt-2">৳ 0.00</p>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-card">
+            <p id="min-deposit-label" class="text-xs font-semibold uppercase tracking-wider text-slate-400">MINIMUM DEPOSIT</p>
+            <p id="min-deposit-value" class="text-xl font-bold text-slate-900 mt-2">৳ 2,000</p>
+          </div>
+        </div>
+
+        <div id="section-quick-actions" class="grid grid-cols-2 gap-4">
+          <button onclick="switchView('deposit')" class="bg-white hover:border-blue-300 hover:shadow-soft transition rounded-xl border border-slate-200 p-4 text-left shadow-card group">
+            <div class="flex items-center gap-2 font-semibold text-slate-900 text-sm group-hover:text-blue-600">
+              <i data-lucide="plus" class="w-4 h-4 text-slate-700 group-hover:text-blue-600"></i>
+              <span>Deposit</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">Add money</p>
+          </button>
+          <button onclick="switchView('withdraw')" class="bg-white hover:border-blue-300 hover:shadow-soft transition rounded-xl border border-slate-200 p-4 text-left shadow-card group">
+            <div class="flex items-center gap-2 font-semibold text-slate-900 text-sm group-hover:text-blue-600">
+              <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-700 group-hover:text-blue-600"></i>
+              <span>Withdraw</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">Cash out</p>
+          </button>
+          <button onclick="switchView('gateway')" class="bg-white hover:border-blue-300 hover:shadow-soft transition rounded-xl border border-slate-200 p-4 text-left shadow-card group">
+            <div class="flex items-center gap-2 font-semibold text-slate-900 text-sm group-hover:text-blue-600">
+              <i data-lucide="credit-card" class="w-4 h-4 text-slate-700 group-hover:text-blue-600"></i>
+              <span>Gateway</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">Manage accounts</p>
+          </button>
+          <button onclick="switchView('history')" class="bg-white hover:border-blue-300 hover:shadow-soft transition rounded-xl border border-slate-200 p-4 text-left shadow-card group">
+            <div class="flex items-center gap-2 font-semibold text-slate-900 text-sm group-hover:text-blue-600">
+              <i data-lucide="history" class="w-4 h-4 text-slate-700 group-hover:text-blue-600"></i>
+              <span>History</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">Transactions</p>
+          </button>
+        </div>
+
+        <div id="section-promo-links">
+          <h2 id="promo-heading" class="text-sm font-bold text-slate-900 mb-3">Work Website</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <a id="promo-1-link" href="#" target="_blank" rel="noopener noreferrer" class="promo-card-1 border border-slate-200/80 hover:border-blue-300 rounded-xl p-4 flex items-center gap-3.5 transition shadow-card">
+              <div id="promo-1-logo-box" class="w-11 h-11 rounded-xl bg-white shadow-sm flex items-center justify-center shrink-0 text-slate-800 overflow-hidden">
+                <i data-lucide="sparkles" class="w-5 h-5 text-blue-600"></i>
+              </div>
+              <div class="min-w-0">
+                <p id="promo-1-label" class="text-[11px] font-bold uppercase tracking-wider text-blue-500">WORK SITE 1</p>
+                <p id="promo-1-title" class="text-sm font-bold text-slate-900 truncate">Website One</p>
+              </div>
+            </a>
+            <a id="promo-2-link" href="#" target="_blank" rel="noopener noreferrer" class="promo-card-2 border border-slate-200/80 hover:border-emerald-300 rounded-xl p-4 flex items-center gap-3.5 transition shadow-card">
+              <div id="promo-2-logo-box" class="w-11 h-11 rounded-xl bg-white shadow-sm flex items-center justify-center shrink-0 text-slate-800 overflow-hidden">
+                <i data-lucide="sparkle" class="w-5 h-5 text-emerald-500"></i>
+              </div>
+              <div class="min-w-0">
+                <p id="promo-2-label" class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">WORK SITE 2</p>
+                <p id="promo-2-title" class="text-sm font-bold text-slate-900 truncate">Website Two</p>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <div id="section-comm-rates" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-card">
+          <h2 id="rates-heading" class="text-sm font-bold text-slate-900 mb-4">Gateway Commission Rates</h2>
+          <div class="grid grid-cols-2 gap-3 sm:gap-4">
+            <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/40">
+              <p class="text-xs font-medium text-slate-500">bKash Personal</p>
+              <p id="rate-bkash-personal" class="text-2xl font-extrabold text-primary-dynamic mt-1">2.5%</p>
+            </div>
+            <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/40">
+              <p class="text-xs font-medium text-slate-500">bKash Agent</p>
+              <p id="rate-bkash-agent" class="text-2xl font-extrabold text-primary-dynamic mt-1">3.5%</p>
+            </div>
+            <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/40">
+              <p class="text-xs font-medium text-slate-500">Nagad Personal</p>
+              <p id="rate-nagad-personal" class="text-2xl font-extrabold text-primary-dynamic mt-1">2.5%</p>
+            </div>
+            <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/40">
+              <p class="text-xs font-medium text-slate-500">Nagad Agent</p>
+              <p id="rate-nagad-agent" class="text-2xl font-extrabold text-primary-dynamic mt-1">3.5%</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs text-slate-500 mt-4 pt-3 border-t border-slate-100">
+            <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500"></i>
+            <span id="rates-footer-note">Commission credited to separate Commission Wallet.</span>
+          </div>
+        </div>
+
+        <div id="section-live-activity" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-card">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <h2 id="activity-heading" class="text-sm font-bold text-slate-900">Live Deposit &amp; Withdrawal Activity</h2>
+            <span id="activity-badge" class="text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-full">DEMO</span>
+          </div>
+          <div id="live-activity-list" class="divide-y divide-slate-100"></div>
+          <p id="activity-footer-note" class="text-[11px] text-slate-400 mt-3 pt-2 border-t border-slate-100">Simulated sample activity, not actual transactions.</p>
+        </div>
+
+        <p id="disclaimer-text" class="text-center text-xs text-slate-400 pt-2 pb-10">Preview only — no live payment or account processing is connected.</p>
+      </section>
+
+      <!-- 2. DEPOSIT VIEW -->
+      <section id="view-deposit" class="view-section hidden space-y-5">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">Deposit Money</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Select a payment method, copy the number, and submit your Transaction ID</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-card max-w-xl space-y-5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-2.5">Select Payment Method</label>
+            <div class="grid grid-cols-2 gap-3 sm:gap-4">
+              <button type="button" id="dep-card-bkash" onclick="selectDepositMethod('bkash')" class="dep-method-card relative rounded-2xl border-2 border-blue-600 bg-blue-50/40 p-4 flex flex-col items-center text-center gap-2.5 transition">
+                <div id="dep-bkash-logo-box" class="w-16 h-16 aspect-square rounded-xl border border-pink-200 bg-pink-50 flex items-center justify-center overflow-hidden shadow-xs">
+                  <span class="text-sm font-extrabold text-pink-600">bKash</span>
+                </div>
+                <div>
+                  <p class="text-sm font-bold text-slate-900">bKash Personal</p>
+                  <p class="text-[11px] text-slate-500">Tap to view number</p>
+                </div>
+              </button>
+              <button type="button" id="dep-card-nagad" onclick="selectDepositMethod('nagad')" class="dep-method-card relative rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 p-4 flex flex-col items-center text-center gap-2.5 transition">
+                <div id="dep-nagad-logo-box" class="w-16 h-16 aspect-square rounded-xl border border-orange-200 bg-orange-50 flex items-center justify-center overflow-hidden shadow-xs">
+                  <span class="text-sm font-extrabold text-orange-600">Nagad</span>
+                </div>
+                <div>
+                  <p class="text-sm font-bold text-slate-900">Nagad Personal</p>
+                  <p class="text-[11px] text-slate-500">Tap to view number</p>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div id="dep-number-reveal" class="rounded-2xl border border-slate-200 bg-slate-50 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p id="dep-selected-label" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">bKash Personal Number</p>
+              <p id="dep-selected-number" class="text-lg font-extrabold tracking-wide text-slate-900 mt-0.5 font-mono">01700-000000</p>
+            </div>
+            <button type="button" id="dep-copy-btn" onclick="copyDepositNumber()" class="inline-flex items-center gap-1.5 bg-white hover:bg-blue-50 text-blue-600 border border-blue-200 text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs transition active:scale-95">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span id="dep-copy-text">Copy</span>
+            </button>
+          </div>
+
+          <div class="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 flex items-start gap-3">
+            <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="info" class="w-4 h-4"></i>
+            </div>
+            <div class="text-xs text-blue-900 leading-relaxed space-y-1">
+              <p class="font-bold">ডিপোজিট নির্দেশনা:</p>
+              <p>উপরের নাম্বারে <strong>৳ ২,০০০ টাকা সেন্ড মানি</strong> করার পর নিচে আপনার <strong>ট্রানজ্যাকশন আইডি (TrxID)</strong> দিয়ে সাবমিট করুন। সাবমিট করার পর <strong>১ মিনিটের মতো অপেক্ষা করুন</strong>, এপ্রুভ হয়ে যাবে। এরপর <strong>Gateway</strong> মেনু থেকে আপনার নাম্বার অ্যাড করে কমিশন ইনকাম শুরু করুন।</p>
+            </div>
+          </div>
+
+          <form onsubmit="handleDepositSubmit(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Amount (BDT)</label>
+              <input id="dep-amount-input" type="number" min="1" placeholder="Minimum 2,000" required class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+              <p class="text-[11px] text-slate-400 mt-1">Minimum deposit: <span id="dep-min-hint" class="font-semibold text-slate-600">৳ 2,000</span></p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Transaction ID (TrxID)</label>
+              <input id="dep-trx-input" type="text" placeholder="Enter Transaction ID" required class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 font-mono" />
+            </div>
+            <button type="submit" class="w-full bg-primary-dynamic text-white font-semibold py-3 rounded-xl shadow-sm transition active:scale-[0.99]">Submit Deposit Request</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 3. WITHDRAW VIEW -->
+      <section id="view-withdraw" class="view-section hidden space-y-5">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">Withdraw Money</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Cash out your available balance securely</p>
+        </div>
+        <div class="hero-gradient rounded-2xl p-5 sm:p-6 text-white shadow-md max-w-xl">
+          <p class="text-xs font-semibold uppercase tracking-wider text-blue-100">Available Balance (উইথড্র করা যাবে)</p>
+          <p id="withdraw-available-balance" class="text-3xl font-extrabold tracking-tight mt-1.5">৳ 0.00</p>
+          <p class="text-xs text-blue-100 mt-1">Controlled directly from Admin Panel</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-card max-w-xl">
+          <form onsubmit="handleWithdrawSubmit(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Payout Method</label>
+              <select id="wd-method-input" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 bg-white">
+                <option>bKash Personal</option>
+                <option>bKash Agent</option>
+                <option>Nagad Personal</option>
+                <option>Nagad Agent</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Amount (BDT)</label>
+              <input id="wd-amount-input" type="number" min="100" placeholder="Enter amount" required class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Receiver Account Number</label>
+              <input id="wd-account-input" type="tel" placeholder="01XXXXXXXXX" required class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+            </div>
+            <button type="submit" class="w-full bg-primary-dynamic text-white font-semibold py-2.5 rounded-xl shadow-sm transition active:scale-[0.99]">Confirm Withdrawal</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 4. GATEWAY VIEW -->
+      <section id="view-gateway" class="view-section hidden space-y-5">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">Payment Gateways</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Add your bKash &amp; Nagad numbers to earn commission</p>
+        </div>
+        <div class="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-2xl p-5 sm:p-6 text-white shadow-md flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-100">COMMISSION WALLET</p>
+            <p id="gateway-comm-balance" class="text-3xl font-extrabold mt-1">৳ 0.00</p>
+            <p class="text-xs text-emerald-50 mt-1">Separate from Main Wallet — earned from active gateways</p>
+          </div>
+          <div class="bg-white/15 border border-white/30 rounded-xl px-4 py-2.5 text-right">
+            <p class="text-[11px] uppercase tracking-wider text-emerald-100">Your Total Deposit</p>
+            <p id="gateway-total-deposited" class="text-lg font-bold">৳ 0</p>
+          </div>
+        </div>
+
+        <div id="gateway-lock-banner" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <i data-lucide="lock" class="w-5 h-5"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-bold text-amber-900">গেটওয়ে নাম্বার যুক্ত করতে প্রথমে ন্যূনতম <span id="gw-lock-amount">৳ 2,000</span> ডিপোজিট করুন</p>
+            <p class="text-xs text-amber-700 mt-0.5">অ্যাকাউন্টে ন্যূনতম ডিপোজিট সম্পন্ন হলেই আপনি বিকাশ/নগদ পার্সোনাল ও এজেন্ট নাম্বার যুক্ত করে কমিশন ইনকাম করতে পারবেন।</p>
+            <button onclick="switchView('deposit')" class="mt-2.5 inline-flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Deposit Now
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-card">
+          <h2 class="text-sm font-bold text-slate-900 mb-4">Add Gateway Account</h2>
+          <form onsubmit="handleAddGateway(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Gateway Type</label>
+              <select id="gw-type-input" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm bg-white disabled:bg-slate-100 disabled:text-slate-400">
+                <option value="bKash Agent">bKash Agent</option>
+                <option value="bKash Personal">bKash Personal</option>
+                <option value="Nagad Agent">Nagad Agent</option>
+                <option value="Nagad Personal">Nagad Personal</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Account Number</label>
+              <input id="gw-number-input" type="tel" placeholder="01XXXXXXXXX" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm disabled:bg-slate-100 disabled:text-slate-400" />
+            </div>
+            <button id="gw-submit-btn" type="submit" class="bg-primary-dynamic text-white font-semibold py-2.5 px-4 rounded-xl shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed">+ Add Gateway Number</button>
+          </form>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="saved-gateways-list"></div>
+
+        <div id="gateway-approval-section" class="hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-card space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Incoming Deposit Approvals (ডিপোজিট অ্যাপ্রুভাল কাজ)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">প্রতিটি ডিপোজিট অ্যাপ্রুভ করলে আপনার কমিশন ওয়ালেটে <span id="gw-comm-per-approval" class="font-bold text-emerald-600">৳ 50</span> যোগ হবে।</p>
+            </div>
+            <button type="button" onclick="simulateIncomingDeposit()" class="text-xs font-bold bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200 px-3 py-1.5 rounded-xl transition">+ Simulate Random Request</button>
+          </div>
+          <div id="gw-pending-approvals-list" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- 5. KYC VIEW -->
+      <section id="view-kyc" class="view-section hidden space-y-5">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">KYC Verification</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Verify your identity to unlock higher limits</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-card max-w-xl">
+          <div class="flex items-center gap-3 p-3.5 bg-amber-50 border border-amber-200 rounded-xl mb-5">
+            <i data-lucide="shield-alert" class="w-5 h-5 text-amber-600 shrink-0"></i>
+            <p class="text-xs text-amber-800 font-medium">Your account is currently unverified. Submit NID details below.</p>
+          </div>
+          <form onsubmit="handleDemoSubmit(event, 'KYC documents submitted for review!')" class="space-y-4">
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Full Name (as per NID)</label><input type="text" required placeholder="Enter full name" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">NID / Passport Number</label><input type="text" required placeholder="Enter number" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm" /></div>
+            <button type="submit" class="w-full bg-primary-dynamic text-white font-semibold py-2.5 rounded-xl">Submit Verification</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 6. HISTORY VIEW -->
+      <section id="view-history" class="view-section hidden space-y-5">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">Transaction History</h1>
+          <p class="text-sm text-slate-500 mt-0.5">আপনার নিজের ডিপোজিট (Pending / Success) এবং উইথড্রয়াল হিস্ট্রি</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b border-slate-200 text-xs text-slate-500 uppercase">
+                <tr>
+                  <th class="px-5 py-3">Date &amp; Details</th>
+                  <th class="px-5 py-3">Type</th>
+                  <th class="px-5 py-3">Amount</th>
+                  <th class="px-5 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody id="user-history-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. MY ACCOUNT VIEW -->
+      <section id="view-account" class="view-section hidden space-y-5">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">My Account</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Profile and security settings</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-card max-w-xl space-y-4">
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xl">NP</div>
+            <div>
+              <p class="font-bold text-slate-900" id="account-user-name">Demo User</p>
+              <p class="text-xs text-slate-500" id="account-user-contact">demo@nexapay.example</p>
+            </div>
+          </div>
+          <div class="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div class="p-3 bg-slate-50 rounded-xl"><p class="text-xs text-slate-400">Account Status</p><p class="font-semibold text-emerald-600 mt-0.5">Active</p></div>
+            <div class="p-3 bg-slate-50 rounded-xl"><p class="text-xs text-slate-400">Currency</p><p class="font-semibold text-slate-900 mt-0.5">BDT (৳)</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. CONTACT US VIEW -->
+      <section id="view-contact" class="view-section hidden space-y-5">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">Contact Us</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Need help? Reach out to our support team</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-card max-w-xl">
+          <form onsubmit="handleDemoSubmit(event, 'Support message sent!')" class="space-y-4">
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Subject</label><input type="text" required placeholder="How can we help?" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Message</label><textarea rows="4" required placeholder="Write your message..." class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm"></textarea></div>
+            <button type="submit" class="w-full bg-primary-dynamic text-white font-semibold py-2.5 rounded-xl">Send Message</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Floating Live Chat Button -->
+  <button id="floating-live-chat" onclick="toggleChatWidget()" class="fixed bottom-5 right-5 z-40 bg-[#10b981] hover:bg-emerald-600 text-white font-bold text-sm px-5 py-3 rounded-full shadow-lg transition flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+    <span id="live-chat-btn-text">Live Chat</span>
+  </button>
+
+  <!-- Chat Widget -->
+  <div id="chat-widget" class="fixed bottom-20 right-5 z-40 w-80 max-w-[calc(100vw-2.5rem)] bg-white rounded-2xl border border-slate-200 shadow-2xl hidden flex-col overflow-hidden">
+    <div class="bg-[#10b981] text-white px-4 py-3 flex items-center justify-between">
+      <span class="font-bold text-sm">Live Support (Demo)</span>
+      <button onclick="toggleChatWidget()" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div class="p-4 h-48 overflow-y-auto space-y-2 text-xs bg-slate-50">
+      <div class="bg-white border border-slate-200 rounded-xl p-2.5 max-w-[85%] text-slate-700">Hello! Welcome to NexaPay support. How can we assist you today?</div>
+    </div>
+    <form onsubmit="handleDemoSubmit(event, 'Chat message sent!'); event.target.reset();" class="p-2.5 border-t border-slate-200 flex gap-2 bg-white">
+      <input type="text" placeholder="Type a message..." required class="flex-1 text-xs rounded-xl border border-slate-200 px-3 py-2" />
+      <button type="submit" class="bg-[#10b981] text-white px-3 py-2 rounded-xl text-xs font-bold">Send</button>
     </form>
   </div>
 
-  <div id="adminApp" class="wrap" style="display:none;">
-    <div class="topbar">
-      <div><h1>NexaPay Admin Panel</h1><div style="color:var(--muted); font-size:13px;">Synced with <code>nexapay_state_v1</code></div></div>
-      <div style="display:flex; gap:8px;"><a class="btn btn-outline" href="/" style="text-decoration:none;">Open User Site</a><button class="btn btn-outline" onclick="lockAdmin()">Lock</button></div>
-    </div>
-
-    <div class="tabs">
-      <button class="btn btn-outline" onclick="showTab('brand')">Brand & Logos</button>
-      <button class="btn btn-outline" onclick="showTab('config')">Numbers & Limits</button>
-      <button class="btn btn-outline" onclick="showTab('deposits')">Pending Deposits</button>
-      <button class="btn btn-outline" onclick="showTab('users')">Users</button>
-    </div>
-
-    <section id="tab-brand" class="card">
-      <h3 style="margin-bottom:12px;">Brand & Device Logos</h3>
-      <div class="field"><label>Brand Name</label><input type="text" id="cfgBrandName" oninput="saveConfig()" /></div>
-      <div class="grid-2">
-        <div class="field"><label>Header Brand Logo</label><input type="file" accept="image/*" onchange="uploadLogo(event,'brandLogo')" /><img id="prev-brandLogo" class="preview-thumb" /></div>
-        <div class="field"><label>bKash 1:1 Logo</label><input type="file" accept="image/*" onchange="uploadLogo(event,'bkashLogo')" /><img id="prev-bkashLogo" class="preview-thumb" /></div>
-        <div class="field"><label>Nagad 1:1 Logo</label><input type="file" accept="image/*" onchange="uploadLogo(event,'nagadLogo')" /><img id="prev-nagadLogo" class="preview-thumb" /></div>
-        <div class="field"><label>Work Website 1 Logo</label><input type="file" accept="image/*" onchange="uploadLogo(event,'workLogo1')" /><img id="prev-workLogo1" class="preview-thumb" /></div>
-        <div class="field"><label>Work Website 2 Logo</label><input type="file" accept="image/*" onchange="uploadLogo(event,'workLogo2')" /><img id="prev-workLogo2" class="preview-thumb" /></div>
+  <!-- Login / Sign Up Modal -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[2px]">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-sm p-6 relative">
+      <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <div class="flex gap-2 mb-4 bg-slate-100 p-1 rounded-xl">
+        <button type="button" id="auth-tab-signup" onclick="setAuthMode('signup')" class="flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-xs">Sign Up</button>
+        <button type="button" id="auth-tab-login" onclick="setAuthMode('login')" class="flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-500">Login</button>
       </div>
-    </section>
-
-    <section id="tab-config" class="card" style="display:none;">
-      <h3 style="margin-bottom:12px;">Gateway Numbers & Limits</h3>
-      <div class="grid-2">
-        <div class="field"><label>bKash Personal Number</label><input type="text" id="cfgBkashNum" oninput="saveConfig()" /></div>
-        <div class="field"><label>Nagad Personal Number</label><input type="text" id="cfgNagadNum" oninput="saveConfig()" /></div>
-        <div class="field"><label>Approval Commission (BDT)</label><input type="number" id="cfgComm" oninput="saveConfig()" /></div>
-        <div class="field"><label>Min Deposit Lock (BDT)</label><input type="number" id="cfgMinDep" oninput="saveConfig()" /></div>
-      </div>
-    </section>
-
-    <section id="tab-deposits" class="card" style="display:none;">
-      <h3 style="margin-bottom:12px;">Pending Deposits</h3>
-      <div class="table-wrap"><table><thead><tr><th>User</th><th>Method</th><th>TrxID</th><th>Amount</th><th>Action</th></tr></thead><tbody id="depositsBody"></tbody></table></div>
-    </section>
-
-    <section id="tab-users" class="card" style="display:none;">
-      <h3 style="margin-bottom:12px;">Users & Balances</h3>
-      <div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Main Balance</th><th>Deposited</th><th>Status</th><th>Actions</th></tr></thead><tbody id="usersBody"></tbody></table></div>
-    </section>
+      <h2 id="auth-modal-title" class="text-lg font-bold text-slate-900">Create Account</h2>
+      <p class="text-xs text-slate-500 mt-0.5 mb-4">Sign up or log in to access your NexaPay wallet</p>
+      <form onsubmit="handleAuthSubmit(event)" class="space-y-3">
+        <div id="auth-name-wrap">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name</label>
+          <input id="auth-name-input" type="text" placeholder="Enter your name" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Phone Number or Email</label>
+          <input id="auth-phone-input" type="text" required placeholder="01XXXXXXXXX" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+          <input id="auth-pass-input" type="password" required placeholder="••••••••" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
+        </div>
+        <button type="submit" id="auth-submit-btn" class="w-full bg-primary-dynamic text-white font-semibold py-2.5 rounded-xl shadow-sm mt-2">Sign Up</button>
+      </form>
+    </div>
   </div>
 
-  <div class="toast" id="toast"></div>
-
   <script>
-    const STORAGE_KEY = 'nexapay_state_v1', ADMIN_PASS = 'admin123';
-    function loadState() {
+    const STORAGE_KEY = 'nexapay_final_preview_cfg_v1';
+    const USERS_KEY = 'nexapay_final_preview_users_v1';
+
+    const DEFAULT_CONFIG = {
+      brandName: 'NexaPay',
+      logoBase64: '',
+      bkashLogoBase64: '',
+      nagadLogoBase64: '',
+      promo1LogoBase64: '',
+      promo2LogoBase64: '',
+      promo1Url: '#',
+      promo2Url: '#',
+      bkashDepositNumber: '01700-000000',
+      nagadDepositNumber: '01800-000000',
+      minDepositAmount: 2000,
+      authBtnText: 'Login / Sign Up',
+      primaryColor: '#2563eb',
+      liveChatText: 'Live Chat',
+      dashTitle: 'Dashboard',
+      dashSubtitle: 'Welcome to your NexaPay account',
+      dashOverviewBadge: 'Account Overview',
+      walletLabel: 'MAIN WALLET',
+      walletSubtitle: 'Available balance',
+      walletDepositBtn: 'Deposit',
+      walletWithdrawBtn: 'Withdraw',
+      commWalletLabel: 'COMMISSION WALLET',
+      minDepositLabel: 'MINIMUM DEPOSIT',
+      promoHeading: 'Work Website',
+      promo1Label: 'WORK SITE 1',
+      promo1Title: 'Website One',
+      promo2Label: 'WORK SITE 2',
+      promo2Title: 'Website Two',
+      ratesHeading: 'Gateway Commission Rates',
+      rateBkashPersonal: '2.5%',
+      rateBkashAgent: '3.5%',
+      rateNagadPersonal: '2.5%',
+      rateNagadAgent: '3.5%',
+      commissionPerApproval: 50,
+      ratesFooterNote: 'Commission credited to separate Commission Wallet.',
+      activityHeading: 'Live Deposit & Withdrawal Activity',
+      activityBadge: 'DEMO',
+      activityFooterNote: 'Simulated sample activity, not actual transactions.',
+      disclaimerText: 'Preview only — no live payment or account processing is connected.',
+      visibility: { heroWallet: true, statsGrid: true, quickActions: true, promoLinks: true, commRates: true, liveActivity: true, liveChatBtn: true }
+    };
+
+    const DEFAULT_USERS = [
+      { id: 'u_demo_1', name: 'Rahim Uddin', contact: '01711-223344', password: 'demo', status: 'Active', mainBalance: 0, withdrawableBalance: 0, commissionBalance: 0, totalDeposited: 0, gateways: [], history: [] },
+      { id: 'u_demo_2', name: 'Karim Ahmed', contact: '01811-556677', password: 'demo', status: 'Active', mainBalance: 5000, withdrawableBalance: 2500, commissionBalance: 450, totalDeposited: 5000, gateways: [{ type: 'bKash Personal', number: '01811-556677' }], history: [] }
+    ];
+
+    let appConfig = loadConfig();
+    let usersList = loadUsers();
+    let activeUserId = usersList[0]?.id || 'u_demo_1';
+    let isLoggedIn = false;
+    let selectedDepositMethod = 'bkash';
+    let authMode = 'signup';
+    let currentView = 'dashboard';
+    let sidebarOpenDesktop = true;
+
+    let liveActivityFeed = [
+      { phone: '015••••62', type: 'Withdrawal', amount: 17500 },
+      { phone: '015••••66', type: 'Deposit', amount: 18500 },
+      { phone: '018••••43', type: 'Deposit', amount: 17000 },
+      { phone: '016••••10', type: 'Withdrawal', amount: 4000 }
+    ];
+    let pendingApprovals = [
+      { id: 'req_1', sender: '01722-884411', method: 'bKash Personal', amount: 2500, trxId: 'TRX9K82L1' },
+      { id: 'req_2', sender: '01855-339922', method: 'Nagad Personal', amount: 5000, trxId: 'NGD4P71Q9' }
+    ];
+
+    // Admin Panel removed from main menu so it lives exclusively on /admin
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Dashboard', icon: 'home' },
+      { id: 'deposit', label: 'Deposit', icon: 'plus-circle' },
+      { id: 'withdraw', label: 'Withdraw', icon: 'arrow-up-right' },
+      { id: 'gateway', label: 'Gateway', icon: 'credit-card' },
+      { id: 'kyc', label: 'KYC', icon: 'shield-check' },
+      { id: 'history', label: 'History', icon: 'history' },
+      { id: 'account', label: 'My Account', icon: 'user' },
+      { id: 'contact', label: 'Contact Us', icon: 'message-circle' }
+    ];
+
+    function loadConfig() {
       try {
-        const s = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-        return { config: { brandName:'NexaPay', bkashNumber:'01700000000', nagadNumber:'01800000000', approvalCommission:25, minDeposit:2000, logos:{brandLogo:'',bkashLogo:'',nagadLogo:'',workLogo1:'',workLogo2:''}, ...(s.config||{}) }, currentUserEmail:s.currentUserEmail||null, users:Array.isArray(s.users)?s.users:[], pendingDeposits:Array.isArray(s.pendingDeposits)?s.pendingDeposits:[] };
-      } catch { return { config:{logos:{}}, users:[], pendingDeposits:[] }; }
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return { ...DEFAULT_CONFIG, ...parsed, visibility: { ...DEFAULT_CONFIG.visibility, ...(parsed.visibility || {}) } };
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
     }
-    let state = loadState();
-    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-    function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.style.display = 'block'; clearTimeout(window._t); window._t = setTimeout(() => { el.style.display = 'none'; }, 2400); }
-    function unlockAdmin(e) { e.preventDefault(); if (document.getElementById('adminPassInput').value !== ADMIN_PASS) return toast('ভুল পাসকোড'); sessionStorage.setItem('nexapay_admin_auth','1'); document.getElementById('adminGate').style.display='none'; document.getElementById('adminApp').style.display='block'; render(); }
-    function lockAdmin() { sessionStorage.removeItem('nexapay_admin_auth'); location.reload(); }
-    function showTab(name) { ['brand','config','deposits','users'].forEach(t => document.getElementById('tab-'+t).style.display = t===name?'block':'none'); }
-    function saveConfig() { state.config.brandName = document.getElementById('cfgBrandName').value||'NexaPay'; state.config.bkashNumber = document.getElementById('cfgBkashNum').value||'01700000000'; state.config.nagadNumber = document.getElementById('cfgNagadNum').value||'01800000000'; state.config.approvalCommission = Number(document.getElementById('cfgComm').value)||0; state.config.minDeposit = Number(document.getElementById('cfgMinDep').value)||2000; saveState(); toast('সেটিংস সংরক্ষিত হয়েছে'); }
-    function uploadLogo(e, key) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { state.config.logos[key] = r.result; saveState(); render(); toast('লোগো আপডেট হয়েছে'); }; r.readAsDataURL(f); }
-    function approveDeposit(id) {
-      const i = state.pendingDeposits.findIndex(d => d.id===id); if (i===-1) return; const req = state.pendingDeposits[i];
-      const u = state.users.find(x => x.email===req.email);
-      if (u) { u.mainBalance = (u.mainBalance||0)+Number(req.amount||0); u.depositedApproved = (u.depositedApproved||0)+Number(req.amount||0); const h = (u.history||[]).find(item => item.details && item.details.includes(req.trxId) && item.status==='pending'); if (h) h.status='approved'; }
-      state.pendingDeposits.splice(i,1); saveState(); render(); toast('অ্যাপ্রুভ হয়েছে');
+    function loadUsers() {
+      try {
+        const saved = localStorage.getItem(USERS_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_USERS));
     }
-    function rejectDeposit(id) {
-      const i = state.pendingDeposits.findIndex(d => d.id===id); if (i===-1) return; const req = state.pendingDeposits[i];
-      const u = state.users.find(x => x.email===req.email);
-      if (u) { const h = (u.history||[]).find(item => item.details && item.details.includes(req.trxId) && item.status==='pending'); if (h) h.status='rejected'; }
-      state.pendingDeposits.splice(i,1); saveState(); render(); toast('রিজেক্ট হয়েছে');
+    function saveUsers() { try { localStorage.setItem(USERS_KEY, JSON.stringify(usersList)); } catch (e) {} }
+    function getActiveUser() { return usersList.find(u => u.id === activeUserId) || usersList[0] || null; }
+    function formatBDT(amount) { return '৳ ' + Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function setText(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
+    function setDisplay(id, show, displayType = 'block') { const el = document.getElementById(id); if (el) el.style.display = show ? displayType : 'none'; }
+    function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+
+    function applyConfigToUI() {
+      document.documentElement.style.setProperty('--primary-color', appConfig.primaryColor || '#2563eb');
+      const brandEl = document.getElementById('header-brand-text');
+      if (brandEl) {
+        const name = appConfig.brandName || 'NexaPay';
+        const splitAt = Math.ceil(name.length / 2);
+        brandEl.innerHTML = name.length > 3
+          ? `<span class="text-[#0f172a]">${escapeHtml(name.slice(0, splitAt))}</span><span class="text-[#10b981]">${escapeHtml(name.slice(splitAt))}</span>`
+          : escapeHtml(name);
+      }
+
+      const logoContainer = document.getElementById('header-logo-container');
+      if (logoContainer) {
+        logoContainer.innerHTML = appConfig.logoBase64
+          ? `<img src="${appConfig.logoBase64}" alt="Logo" class="w-7 h-7 rounded-lg object-contain" />`
+          : `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><path d="M16 3L29 16L16 29L3 16L16 3Z" fill="#0f294a"/><path d="M16 8L24 16L16 24L8 16L16 8Z" fill="#38bdf8" fill-opacity="0.3"/><path d="M11 16L15 20L21 12" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      }
+
+      const bkashBox = document.getElementById('dep-bkash-logo-box');
+      if (bkashBox) bkashBox.innerHTML = appConfig.bkashLogoBase64 ? `<img src="${appConfig.bkashLogoBase64}" class="w-full h-full object-cover" />` : `<span class="text-sm font-extrabold text-pink-600">bKash</span>`;
+      const nagadBox = document.getElementById('dep-nagad-logo-box');
+      if (nagadBox) nagadBox.innerHTML = appConfig.nagadLogoBase64 ? `<img src="${appConfig.nagadLogoBase64}" class="w-full h-full object-cover" />` : `<span class="text-sm font-extrabold text-orange-600">Nagad</span>`;
+
+      const p1Box = document.getElementById('promo-1-logo-box');
+      if (p1Box) p1Box.innerHTML = appConfig.promo1LogoBase64 ? `<img src="${appConfig.promo1LogoBase64}" class="w-full h-full object-cover" />` : `<i data-lucide="sparkles" class="w-5 h-5 text-blue-600"></i>`;
+      const p2Box = document.getElementById('promo-2-logo-box');
+      if (p2Box) p2Box.innerHTML = appConfig.promo2LogoBase64 ? `<img src="${appConfig.promo2LogoBase64}" class="w-full h-full object-cover" />` : `<i data-lucide="sparkle" class="w-5 h-5 text-emerald-500"></i>`;
+
+      const p1Link = document.getElementById('promo-1-link');
+      if (p1Link) p1Link.href = appConfig.promo1Url || '#';
+      const p2Link = document.getElementById('promo-2-link');
+      if (p2Link) p2Link.href = appConfig.promo2Url || '#';
+
+      setText('header-auth-btn', isLoggedIn ? (getActiveUser()?.name || 'Account') : appConfig.authBtnText);
+      setText('live-chat-btn-text', appConfig.liveChatText);
+      setText('dash-title', appConfig.dashTitle);
+      setText('dash-subtitle', appConfig.dashSubtitle);
+      setText('dash-overview-badge', appConfig.dashOverviewBadge);
+      setText('min-deposit-value', '৳ ' + Number(appConfig.minDepositAmount || 2000).toLocaleString('en-US'));
+      setText('dep-min-hint', '৳ ' + Number(appConfig.minDepositAmount || 2000).toLocaleString('en-US'));
+      setText('promo-1-title', appConfig.promo1Title);
+      setText('promo-2-title', appConfig.promo2Title);
+      setText('rate-bkash-personal', appConfig.rateBkashPersonal);
+      setText('rate-bkash-agent', appConfig.rateBkashAgent);
+      setText('rate-nagad-personal', appConfig.rateNagadPersonal);
+      setText('rate-nagad-agent', appConfig.rateNagadAgent);
+      setText('disclaimer-text', appConfig.disclaimerText);
+
+      const user = getActiveUser();
+      if (user) {
+        setText('wallet-balance', formatBDT(user.mainBalance));
+        setText('comm-wallet-balance', formatBDT(user.commissionBalance));
+        setText('withdraw-available-balance', formatBDT(user.withdrawableBalance));
+        setText('account-user-name', user.name);
+        setText('account-user-contact', user.contact);
+      }
+
+      const v = appConfig.visibility || {};
+      setDisplay('section-hero-wallet', v.heroWallet !== false);
+      setDisplay('section-stats-grid', v.statsGrid !== false, 'grid');
+      setDisplay('section-quick-actions', v.quickActions !== false, 'grid');
+      setDisplay('section-promo-links', v.promoLinks !== false);
+      setDisplay('section-comm-rates', v.commRates !== false);
+      setDisplay('section-live-activity', v.liveActivity !== false);
+      setDisplay('floating-live-chat', v.liveChatBtn !== false, 'flex');
+
+      selectDepositMethod(selectedDepositMethod);
+      renderGatewayView();
     }
-    function toggleUser(email) { const u = state.users.find(x => x.email===email); if (!u) return; u.active = !u.active; saveState(); render(); }
-    function deleteUser(email) { state.users = state.users.filter(x => x.email!==email); if (state.currentUserEmail===email) state.currentUserEmail=null; saveState(); render(); }
-    function render() {
-      state = loadState(); const cfg = state.config;
-      document.getElementById('cfgBrandName').value = cfg.brandName; document.getElementById('cfgBkashNum').value = cfg.bkashNumber; document.getElementById('cfgNagadNum').value = cfg.nagadNumber; document.getElementById('cfgComm').value = cfg.approvalCommission; document.getElementById('cfgMinDep').value = cfg.minDeposit;
-      Object.keys(cfg.logos||{}).forEach(k => { const img = document.getElementById('prev-'+k); if (img) { if (cfg.logos[k]) { img.src=cfg.logos[k]; img.style.display='block'; } else img.style.display='none'; } });
-      document.getElementById('depositsBody').innerHTML = state.pendingDeposits.length ? state.pendingDeposits.map(d => `<tr><td>${d.email}</td><td>${(d.method||'').toUpperCase()}</td><td>${d.trxId}</td><td>৳${d.amount}</td><td style="display:flex;gap:6px;"><button class="btn btn-success" onclick="approveDeposit(${d.id})">Approve</button><button class="btn btn-danger" onclick="rejectDeposit(${d.id})">Reject</button></td></tr>`).join('') : `<tr><td colspan="5" style="color:var(--muted);">No pending deposits</td></tr>`;
-      document.getElementById('usersBody').innerHTML = state.users.length ? state.users.map(u => `<tr><td>${u.name}</td><td>${u.email}</td><td>৳${Number(u.mainBalance||0).toFixed(2)}</td><td>৳${Number(u.depositedApproved||0).toFixed(2)}</td><td>${u.active?'Active':'Inactive'}</td><td style="display:flex;gap:6px;"><button class="btn btn-outline" onclick="toggleUser('${u.email}')">${u.active?'Deactivate':'Activate'}</button><button class="btn btn-danger" onclick="deleteUser('${u.email}')">Delete</button></td></tr>`).join('') : `<tr><td colspan="6" style="color:var(--muted);">No users yet</td></tr>`;
+
+    function selectDepositMethod(method) {
+      selectedDepositMethod = method === 'nagad' ? 'nagad' : 'bkash';
+      const b = document.getElementById('dep-card-bkash');
+      const n = document.getElementById('dep-card-nagad');
+      if (b && n) {
+        b.className = `dep-method-card relative rounded-2xl border-2 p-4 flex flex-col items-center text-center gap-2.5 transition ${selectedDepositMethod === 'bkash' ? 'border-blue-600 bg-blue-50/40' : 'border-slate-200 bg-white'}`;
+        n.className = `dep-method-card relative rounded-2xl border-2 p-4 flex flex-col items-center text-center gap-2.5 transition ${selectedDepositMethod === 'nagad' ? 'border-blue-600 bg-blue-50/40' : 'border-slate-200 bg-white'}`;
+      }
+      setText('dep-selected-label', selectedDepositMethod === 'bkash' ? 'bKash Personal Number' : 'Nagad Personal Number');
+      setText('dep-selected-number', selectedDepositMethod === 'bkash' ? appConfig.bkashDepositNumber : appConfig.nagadDepositNumber);
     }
-    if (sessionStorage.getItem('nexapay_admin_auth')==='1') { document.getElementById('adminGate').style.display='none'; document.getElementById('adminApp').style.display='block'; render(); }
+
+    function copyDepositNumber() {
+      const num = selectedDepositMethod === 'bkash' ? appConfig.bkashDepositNumber : appConfig.nagadDepositNumber;
+      const ta = document.createElement('textarea');
+      ta.value = num;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Number copied: ' + num, 'success'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function handleDepositSubmit(event) {
+      event.preventDefault();
+      const user = getActiveUser();
+      const amount = Number(document.getElementById('dep-amount-input')?.value || 0);
+      const trxId = document.getElementById('dep-trx-input')?.value.trim();
+      if (!amount || !trxId) return;
+      if (user) {
+        if (!Array.isArray(user.history)) user.history = [];
+        user.history.unshift({ date: new Date().toLocaleString('en-GB'), type: 'Deposit', detail: (selectedDepositMethod === 'bkash' ? 'bKash Personal' : 'Nagad Personal') + ' • ' + trxId, amount, status: 'Pending' });
+        saveUsers();
+        renderUserHistory();
+      }
+      showToast(`Deposit request of ৳ ${amount} submitted!`, 'success');
+      event.target.reset();
+    }
+
+    function handleWithdrawSubmit(event) {
+      event.preventDefault();
+      const user = getActiveUser();
+      const method = document.getElementById('wd-method-input')?.value || 'bKash Personal';
+      const account = document.getElementById('wd-account-input')?.value.trim() || '';
+      const amount = Number(document.getElementById('wd-amount-input')?.value || 0);
+      if (user && amount > Number(user.withdrawableBalance || 0)) {
+        showToast('Insufficient withdrawable balance.', 'info');
+        return;
+      }
+      if (user) {
+        user.withdrawableBalance -= amount;
+        if (!Array.isArray(user.history)) user.history = [];
+        user.history.unshift({ date: new Date().toLocaleString('en-GB'), type: 'Withdrawal', detail: `${method} • ${account}`, amount, status: 'Pending' });
+        saveUsers();
+        applyConfigToUI();
+        renderUserHistory();
+      }
+      showToast(`Withdrawal request of ৳ ${amount} submitted!`, 'success');
+      event.target.reset();
+    }
+
+    function handleAddGateway(event) {
+      event.preventDefault();
+      const user = getActiveUser();
+      if (!user) return;
+      const minDep = Number(appConfig.minDepositAmount || 2000);
+      if (Number(user.totalDeposited || 0) < minDep) { showToast(`Please deposit at least ৳ ${minDep} first.`, 'info'); return; }
+      const type = document.getElementById('gw-type-input')?.value;
+      const number = document.getElementById('gw-number-input')?.value.trim();
+      if (!number) return;
+      if (!Array.isArray(user.gateways)) user.gateways = [];
+      user.gateways.push({ type, number });
+      saveUsers();
+      renderGatewayView();
+      showToast(`${type} (${number}) added!`, 'success');
+      event.target.reset();
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const s = document.getElementById('auth-tab-signup');
+      const l = document.getElementById('auth-tab-login');
+      const w = document.getElementById('auth-name-wrap');
+      if (s && l && w) {
+        s.className = `flex-1 py-1.5 text-xs font-bold rounded-lg ${mode === 'signup' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`;
+        l.className = `flex-1 py-1.5 text-xs font-bold rounded-lg ${mode === 'login' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`;
+        w.style.display = mode === 'signup' ? 'block' : 'none';
+      }
+      setText('auth-modal-title', mode === 'signup' ? 'Create Account' : 'Welcome Back');
+      setText('auth-submit-btn', mode === 'signup' ? 'Sign Up' : 'Login');
+    }
+
+    function handleAuthSubmit(event) {
+      event.preventDefault();
+      const name = document.getElementById('auth-name-input')?.value.trim() || 'New User';
+      const contact = document.getElementById('auth-phone-input')?.value.trim();
+      const pass = document.getElementById('auth-pass-input')?.value || '';
+      if (!contact) return;
+      if (authMode === 'signup') {
+        const newUser = { id: 'u_' + Date.now(), name, contact, password: pass, status: 'Active', mainBalance: 0, withdrawableBalance: 0, commissionBalance: 0, totalDeposited: 0, gateways: [], history: [] };
+        usersList.unshift(newUser);
+        activeUserId = newUser.id;
+        isLoggedIn = true;
+        saveUsers();
+        applyConfigToUI();
+        showToast('Account created & logged in!', 'success');
+      } else {
+        const found = usersList.find(u => u.contact === contact);
+        if (found) activeUserId = found.id;
+        isLoggedIn = true;
+        applyConfigToUI();
+        showToast('Logged in successfully!', 'success');
+      }
+      event.target.reset();
+      closeAuthModal();
+    }
+
+    function renderGatewayView() {
+      const user = getActiveUser();
+      if (!user) return;
+      const minDep = Number(appConfig.minDepositAmount || 2000);
+      const isUnlocked = Number(user.totalDeposited || 0) >= minDep;
+      setText('gateway-comm-balance', formatBDT(user.commissionBalance));
+      setText('gateway-total-deposited', '৳ ' + Number(user.totalDeposited || 0).toLocaleString('en-US'));
+      setText('gw-lock-amount', '৳ ' + minDep.toLocaleString('en-US'));
+      setText('gw-comm-per-approval', '৳ ' + Number(appConfig.commissionPerApproval || 50));
+      setDisplay('gateway-lock-banner', !isUnlocked, 'flex');
+      ['gw-type-input', 'gw-number-input', 'gw-submit-btn'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = !isUnlocked; });
+
+      const listEl = document.getElementById('saved-gateways-list');
+      const gws = user.gateways || [];
+      if (listEl) {
+        listEl.innerHTML = gws.length === 0
+          ? `<div class="sm:col-span-2 bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-400">No gateway numbers added yet.</div>`
+          : gws.map(g => `<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-card flex items-center justify-between"><div><span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${g.type.includes('bKash') ? 'bg-pink-50 text-pink-600' : 'bg-orange-50 text-orange-600'}">${escapeHtml(g.type)}</span><p class="text-sm font-bold text-slate-900 mt-1.5 font-mono">${escapeHtml(g.number)}</p></div><span class="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">Active</span></div>`).join('');
+      }
+      document.getElementById('gateway-approval-section')?.classList.toggle('hidden', !(isUnlocked && gws.length > 0));
+      renderPendingApprovals();
+    }
+
+    function renderPendingApprovals() {
+      const container = document.getElementById('gw-pending-approvals-list');
+      if (!container) return;
+      const comm = Number(appConfig.commissionPerApproval || 50);
+      container.innerHTML = pendingApprovals.length === 0
+        ? `<div class="rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-400">কোনো পেন্ডিং ডিপোজিট রিকোয়েস্ট নেই।</div>`
+        : pendingApprovals.map(req => `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${req.method.includes('bKash') ? 'bg-pink-50 text-pink-600' : 'bg-orange-50 text-orange-600'}">${escapeHtml(req.method)}</span>
+              <p class="text-sm font-bold text-slate-900 mt-1">${escapeHtml(req.sender)} — <span class="text-blue-600">৳ ${Number(req.amount).toLocaleString('en-US')}</span></p>
+              <p class="text-[11px] text-emerald-600 font-semibold">Commission: +৳ ${comm}</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="approveIncomingDeposit('${req.id}')" class="bg-emerald-600 text-white text-xs font-bold px-4 py-2 rounded-xl">Approve</button>
+              <button type="button" onclick="rejectIncomingDeposit('${req.id}')" class="bg-white text-rose-600 border border-rose-200 text-xs font-bold px-3 py-2 rounded-xl">Reject</button>
+            </div>
+          </div>
+        `).join('');
+    }
+
+    function approveIncomingDeposit(reqId) {
+      const user = getActiveUser();
+      const comm = Number(appConfig.commissionPerApproval || 50);
+      if (user) { user.commissionBalance = Number(user.commissionBalance || 0) + comm; saveUsers(); }
+      pendingApprovals = pendingApprovals.filter(r => r.id !== reqId);
+      applyConfigToUI();
+      showToast(`Approved! +৳ ${comm} added to Commission Wallet.`, 'success');
+    }
+    function rejectIncomingDeposit(reqId) { pendingApprovals = pendingApprovals.filter(r => r.id !== reqId); renderPendingApprovals(); showToast('Rejected.', 'info'); }
+    function simulateIncomingDeposit() {
+      const prefixes = ['017', '018', '019', '016', '015'];
+      pendingApprovals.unshift({ id: 'req_' + Date.now(), sender: prefixes[Math.floor(Math.random() * prefixes.length)] + Math.floor(10 + Math.random() * 89) + '-' + Math.floor(100000 + Math.random() * 899999), method: 'bKash Personal', amount: [1000, 2000, 3000, 5000][Math.floor(Math.random() * 4)], trxId: 'TX' + Date.now().toString().slice(-6) });
+      renderPendingApprovals();
+    }
+
+    function renderUserHistory() {
+      const tbody = document.getElementById('user-history-tbody');
+      if (!tbody) return;
+      const list = getActiveUser()?.history || [];
+      tbody.innerHTML = list.length === 0
+        ? `<tr><td colspan="4" class="px-5 py-8 text-center text-xs text-slate-400">আপনার এখনো কোনো ডিপোজিট বা উইথড্রয়াল হিস্ট্রি নেই।</td></tr>`
+        : list.map(tx => `<tr><td class="px-5 py-3.5 text-xs font-semibold text-slate-800">${escapeHtml(tx.detail)}<p class="text-[11px] text-slate-400">${escapeHtml(tx.date)}</p></td><td class="px-5 py-3.5 font-semibold">${escapeHtml(tx.type)}</td><td class="px-5 py-3.5 font-bold">৳ ${Number(tx.amount).toLocaleString('en-US')}</td><td class="px-5 py-3.5"><span class="text-xs bg-amber-50 text-amber-700 px-2.5 py-0.5 rounded-full font-semibold">${escapeHtml(tx.status)}</span></td></tr>`).join('');
+    }
+
+    function renderLiveActivity() {
+      const container = document.getElementById('live-activity-list');
+      if (!container) return;
+      container.innerHTML = liveActivityFeed.map((item, idx) => `
+        <div class="py-3 flex items-center justify-between ${idx === 0 ? 'bg-blue-50/30 -mx-2 px-2 rounded-lg' : ''}">
+          <div><p class="text-sm font-bold text-slate-900 font-mono">${escapeHtml(item.phone)}</p><p class="text-xs text-slate-400">Live simulated activity</p></div>
+          <div class="text-right"><p class="text-xs font-bold ${item.type === 'Deposit' ? 'text-emerald-600' : 'text-blue-600'}">${escapeHtml(item.type)}</p><p class="text-xs text-slate-500 font-medium">৳ ${Number(item.amount).toLocaleString('en-US')}</p></div>
+        </div>
+      `).join('');
+    }
+
+    function pushRandomLiveActivity() {
+      const p = ['013', '015', '016', '017', '018', '019'][Math.floor(Math.random() * 6)];
+      liveActivityFeed.unshift({ phone: `${p}••••${Math.floor(10 + Math.random() * 89)}`, type: Math.random() > 0.45 ? 'Deposit' : 'Withdrawal', amount: [500, 1500, 2500, 5000, 10000, 15000][Math.floor(Math.random() * 6)] });
+      if (liveActivityFeed.length > 5) liveActivityFeed.pop();
+      renderLiveActivity();
+    }
+
+    function renderSidebar() {
+      const nav = document.getElementById('sidebar-nav');
+      if (!nav) return;
+      nav.innerHTML = NAV_ITEMS.map(item => `
+        <button type="button" onclick="switchView('${item.id}')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${currentView === item.id ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-slate-600 hover:bg-slate-50'}">
+          <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(item.label)}</span>
+        </button>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleSidebar(forceState) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (!sidebar) return;
+      if (window.innerWidth < 1024) {
+        const shouldOpen = typeof forceState === 'boolean' ? forceState : sidebar.classList.contains('-translate-x-full');
+        sidebar.classList.toggle('-translate-x-full', !shouldOpen);
+        sidebar.classList.toggle('translate-x-0', shouldOpen);
+        backdrop?.classList.toggle('hidden', !shouldOpen);
+      } else {
+        sidebarOpenDesktop = typeof forceState === 'boolean' ? forceState : !sidebarOpenDesktop;
+        sidebar.classList.toggle('lg:hidden', !sidebarOpenDesktop);
+      }
+    }
+
+    function switchView(viewId) {
+      const protectedViews = ['deposit', 'withdraw', 'gateway', 'kyc', 'history', 'account'];
+      if (!isLoggedIn && protectedViews.includes(viewId)) { openAuthModal(); showToast('অনুগ্রহ করে প্রথমে লগইন বা সাইন আপ করুন।', 'info'); return; }
+      currentView = viewId;
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById('view-' + viewId)?.classList.remove('hidden');
+      renderSidebar();
+      if (viewId === 'gateway') renderGatewayView();
+      if (viewId === 'history') renderUserHistory();
+      if (window.innerWidth < 1024) toggleSidebar(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleChatWidget() { const w = document.getElementById('chat-widget'); if (w) { w.classList.toggle('hidden'); w.classList.toggle('flex'); } }
+    function openAuthModal() { const m = document.getElementById('auth-modal'); if (m) { m.classList.remove('hidden'); m.classList.add('flex'); } }
+    function closeAuthModal() { const m = document.getElementById('auth-modal'); if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } }
+    function handleDemoSubmit(event, message) { event.preventDefault(); showToast(message || 'Submitted!', 'success'); }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = `${type === 'success' ? 'bg-emerald-600' : 'bg-slate-900'} text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg pointer-events-auto`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderSidebar();
+      applyConfigToUI();
+      renderUserHistory();
+      renderLiveActivity();
+      setInterval(pushRandomLiveActivity, 3200);
+      if (window.lucide) lucide.createIcons();
+    });
   </script>
 </body>
 </html>
