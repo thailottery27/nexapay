@@ -27,11 +27,13 @@
   </div>
 
   <!-- Main Admin App -->
-  <div id="admin-app" class="hidden max-w-5xl mx-auto space-y-5 pb-12">
+  <div id="admin-app" class="hidden max-w-5xl mx-auto space-y-5 pb-24">
     <div class="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
       <div>
         <h1 class="text-xl font-bold text-slate-900">NexaPay A-to-Z Admin Panel</h1>
-        <p class="text-xs text-slate-500">সকল পরিবর্তন মূল ওয়েবসাইটের সাথে সাথে সিঙ্ক হবে</p>
+        <p class="text-xs text-emerald-600 font-semibold flex items-center gap-1.5 mt-0.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Connected to Firebase Realtime Database
+        </p>
       </div>
       <div class="flex items-center gap-2">
         <a href="/" class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">Open User Site</a>
@@ -47,15 +49,16 @@
       <button onclick="switchAdminTab('rates')" id="tab-btn-rates" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">3. Commission Rates</button>
       <button onclick="switchAdminTab('users')" id="tab-btn-users" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">4. Users &amp; Balances</button>
       <button onclick="switchAdminTab('layout')" id="tab-btn-layout" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">5. Layout</button>
-      <button onclick="switchAdminTab('security')" id="tab-btn-security" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">6. Security &amp; Sync</button>
+      <button onclick="switchAdminTab('chat')" id="tab-btn-chat" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">6. Live Chat</button>
+      <button onclick="switchAdminTab('security')" id="tab-btn-security" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">7. Security</button>
     </div>
 
     <!-- TAB 1: BRAND & LOGOS -->
     <div id="admin-tab-brand" class="admin-tab-panel bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
       <h2 class="text-sm font-bold text-slate-900">Brand Identity &amp; Device Logo Uploads</h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Website Name</label><input id="inp-brandName" type="text" oninput="updateConfig('brandName', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Primary Color</label><input id="inp-primaryColor" type="color" oninput="updateConfig('primaryColor', this.value)" class="w-16 h-10 rounded-lg border border-slate-200 p-0.5 cursor-pointer" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Website Name</label><input id="inp-brandName" type="text" oninput="stageConfig('brandName', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Primary Color</label><input id="inp-primaryColor" type="color" oninput="stageConfig('primaryColor', this.value)" class="w-16 h-10 rounded-lg border border-slate-200 p-0.5 cursor-pointer" /></div>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-3 border-t border-slate-100">
         <div class="space-y-2"><label class="block text-xs font-semibold text-slate-700">Main Website Logo</label><input type="file" accept="image/*" onchange="handleAssetUpload(event, 'logoBase64')" class="text-xs" /><img id="prev-logoBase64" class="w-12 h-12 rounded-lg border hidden object-contain" /></div>
@@ -70,14 +73,14 @@
     <div id="admin-tab-texts" class="admin-tab-panel hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
       <h2 class="text-sm font-bold text-slate-900">Texts, Deposit Numbers &amp; Work Site Redirect Links</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">bKash Deposit Number</label><input id="inp-bkashDepositNumber" type="text" oninput="updateConfig('bkashDepositNumber', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono" /></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Nagad Deposit Number</label><input id="inp-nagadDepositNumber" type="text" oninput="updateConfig('nagadDepositNumber', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono" /></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Minimum Deposit (৳)</label><input id="inp-minDepositAmount" type="number" oninput="updateConfig('minDepositAmount', Number(this.value) || 2000)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-bold" /></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Dashboard Title</label><input id="inp-dashTitle" type="text" oninput="updateConfig('dashTitle', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Work Site 1 Title</label><input id="inp-promo1Title" type="text" oninput="updateConfig('promo1Title', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Work Site 1 Redirect Link (https://...)</label><input id="inp-promo1Url" type="url" oninput="updateConfig('promo1Url', this.value)" placeholder="https://example.com" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Work Site 2 Title</label><input id="inp-promo2Title" type="text" oninput="updateConfig('promo2Title', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Work Site 2 Redirect Link (https://...)</label><input id="inp-promo2Url" type="url" oninput="updateConfig('promo2Url', this.value)" placeholder="https://example.com" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">bKash Deposit Number</label><input id="inp-bkashDepositNumber" type="text" oninput="stageConfig('bkashDepositNumber', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Nagad Deposit Number</label><input id="inp-nagadDepositNumber" type="text" oninput="stageConfig('nagadDepositNumber', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Minimum Deposit (৳)</label><input id="inp-minDepositAmount" type="number" oninput="stageConfig('minDepositAmount', Number(this.value) || 2000)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-bold" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Dashboard Title</label><input id="inp-dashTitle" type="text" oninput="stageConfig('dashTitle', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Work Site 1 Title</label><input id="inp-promo1Title" type="text" oninput="stageConfig('promo1Title', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Work Site 1 Redirect Link (https://...)</label><input id="inp-promo1Url" type="url" oninput="stageConfig('promo1Url', this.value)" placeholder="https://example.com" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Work Site 2 Title</label><input id="inp-promo2Title" type="text" oninput="stageConfig('promo2Title', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Work Site 2 Redirect Link (https://...)</label><input id="inp-promo2Url" type="url" oninput="stageConfig('promo2Url', this.value)" placeholder="https://example.com" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
       </div>
     </div>
 
@@ -85,18 +88,18 @@
     <div id="admin-tab-rates" class="admin-tab-panel hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
       <h2 class="text-sm font-bold text-slate-900">Gateway Commission Rates (%)</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">bKash Personal</label><input id="inp-rateBkashPersonal" type="text" oninput="updateConfig('rateBkashPersonal', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-bold text-blue-600" /></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">bKash Agent</label><input id="inp-rateBkashAgent" type="text" oninput="updateConfig('rateBkashAgent', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-bold text-blue-600" /></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Nagad Personal</label><input id="inp-rateNagadPersonal" type="text" oninput="updateConfig('rateNagadPersonal', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-bold text-blue-600" /></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Nagad Agent</label><input id="inp-rateNagadAgent" type="text" oninput="updateConfig('rateNagadAgent', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-bold text-blue-600" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">bKash Personal</label><input id="inp-rateBkashPersonal" type="text" oninput="stageConfig('rateBkashPersonal', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-bold text-blue-600" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">bKash Agent</label><input id="inp-rateBkashAgent" type="text" oninput="stageConfig('rateBkashAgent', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-bold text-blue-600" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Nagad Personal</label><input id="inp-rateNagadPersonal" type="text" oninput="stageConfig('rateNagadPersonal', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-bold text-blue-600" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Nagad Agent</label><input id="inp-rateNagadAgent" type="text" oninput="stageConfig('rateNagadAgent', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-bold text-blue-600" /></div>
       </div>
       <div class="pt-3 border-t border-slate-100">
         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Per Deposit Approval Commission (BDT ৳)</label>
-        <input id="inp-commissionPerApproval" type="number" oninput="updateConfig('commissionPerApproval', Number(this.value) || 0)" class="w-full sm:w-64 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-bold text-emerald-600" />
+        <input id="inp-commissionPerApproval" type="number" oninput="stageConfig('commissionPerApproval', Number(this.value) || 0)" class="w-full sm:w-64 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-bold text-emerald-600" />
       </div>
     </div>
 
-    <!-- TAB 4: USERS & PER-USER BALANCE EDITOR -->
+    <!-- TAB 4: USERS & BALANCES -->
     <div id="admin-tab-users" class="admin-tab-panel hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
       <div class="flex items-center justify-between gap-2">
         <div>
@@ -105,7 +108,6 @@
         </div>
         <span id="admin-users-count" class="text-xs font-bold bg-blue-50 text-blue-600 px-2.5 py-1 rounded-full">0 Users</span>
       </div>
-
       <div id="admin-user-balance-editor" class="hidden rounded-2xl border-2 border-blue-200 bg-blue-50/50 p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <p class="text-sm font-bold text-slate-900">Manage User Balance — <span id="edit-user-title" class="text-blue-600"></span></p>
@@ -119,7 +121,6 @@
         </div>
         <button type="button" onclick="saveEditedUserBalance()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Save User Balance</button>
       </div>
-
       <div id="admin-users-list" class="space-y-3"></div>
     </div>
 
@@ -129,43 +130,57 @@
       <div id="visibility-toggles-container" class="divide-y divide-slate-100"></div>
     </div>
 
-    <!-- TAB 6: SECURITY & SUPABASE SYNC -->
-    <div id="admin-tab-security" class="admin-tab-panel hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-6">
-      <div>
-        <h2 class="text-sm font-bold text-slate-900">Change Admin Passcode</h2>
-        <p class="text-xs text-slate-500 mt-0.5">প্যানেল থেকেই অ্যাডমিন প্যানেলের পাসকোড পরিবর্তন করুন</p>
-        <form onsubmit="changeAdminPasscode(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3 max-w-2xl">
-          <input id="current-admin-pass" type="password" required placeholder="Current Passcode" class="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
-          <input id="new-admin-pass" type="password" required minlength="4" placeholder="New Passcode (min 4)" class="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
-          <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Update Passcode</button>
-        </form>
+    <!-- TAB 6: LIVE CHAT & ADMIN REPLY -->
+    <div id="admin-tab-chat" class="admin-tab-panel hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">User Live Chat Inbox</h2>
+          <p class="text-xs text-slate-500">ইউজারদের মেসেজ দেখুন এবং এখান থেকেই রিপ্লাই দিন (Firebase Realtime)</p>
+        </div>
+        <button type="button" onclick="syncChatsFromFirebase()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl">Refresh</button>
       </div>
+      <div id="admin-chat-messages" class="max-h-96 overflow-y-auto space-y-2.5 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs"></div>
+      <form onsubmit="sendAdminReply(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+        <input id="admin-reply-target" type="text" placeholder="User (e.g. All)" class="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
+        <input id="admin-reply-input" type="text" required placeholder="রিপ্লাই লিখুন..." class="sm:col-span-2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
+        <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Send Reply</button>
+      </form>
+    </div>
 
-      <div class="pt-5 border-t border-slate-100 space-y-3">
-        <h2 class="text-sm font-bold text-slate-900">Supabase Multi-Device Live Sync</h2>
-        <p class="text-xs text-slate-500">Supabase Project URL এবং API Key ইতিমধ্যে কানেক্ট করা আছে। যেকোনো পরিবর্তনের পর <strong>Push Now to All Devices</strong> চাপুন।</p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
-          <input id="sb-url" type="url" placeholder="https://zweqlxtjqqieqlzcgbmb.supabase.co" class="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono" />
-          <input id="sb-key" type="password" placeholder="Supabase API key" class="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono" />
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="saveSupabaseConfig()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Save &amp; Connect</button>
-          <button type="button" onclick="pushConfigToSupabase()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Push Now to All Devices</button>
-        </div>
+    <!-- TAB 7: SECURITY -->
+    <div id="admin-tab-security" class="admin-tab-panel hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+      <h2 class="text-sm font-bold text-slate-900">Change Admin Passcode</h2>
+      <form onsubmit="changeAdminPasscode(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl">
+        <input id="current-admin-pass" type="password" required placeholder="Current Passcode" class="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
+        <input id="new-admin-pass" type="password" required minlength="4" placeholder="New Passcode (min 4)" class="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
+        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Update Passcode</button>
+      </form>
+      <div class="pt-4 border-t border-slate-100 text-xs text-slate-500">
+        <p class="font-bold text-slate-700">Active Firebase Database URL:</p>
+        <p class="font-mono text-emerald-700 mt-1 break-all">https://nexapay-d95eb-default-rtdb.firebaseio.com</p>
+      </div>
+    </div>
+
+    <!-- Bottom Publish Bar (Manual Publish Only) -->
+    <div class="fixed bottom-4 left-4 right-4 max-w-5xl mx-auto z-30 bg-white/95 backdrop-blur border border-slate-200 rounded-2xl p-3.5 shadow-lg flex flex-wrap items-center justify-between gap-3">
+      <div class="text-xs">
+        <span id="publish-status-badge" class="font-bold text-emerald-600">All changes published</span>
+        <p class="text-[11px] text-slate-400">Publish Changes বাটনে চাপলেই ১০০+ ইউজারের ফোনে সাথে সাথে আপডেট হবে।</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="discardDraft()" class="px-3.5 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Discard</button>
+        <button type="button" onclick="publishChanges()" class="px-5 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm">Publish Changes</button>
       </div>
     </div>
   </div>
 
   <script>
+    const FIREBASE_DB_URL = 'https://nexapay-d95eb-default-rtdb.firebaseio.com';
     const STORAGE_KEY = 'nexapay_final_preview_cfg_v1';
     const USERS_KEY = 'nexapay_final_preview_users_v1';
     const ADMIN_PASS_KEY = 'nexapay_admin_pass_v1';
-    const SB_CFG_KEY = 'nexapay_supabase_cfg_v1';
+    const CHAT_KEY = 'nexapay_live_chat_v1';
     const DEFAULT_ADMIN_PASS = 'admin123';
-    const DEFAULT_SUPABASE = {
-      url: 'https://zweqlxtjqqieqlzcgbmb.supabase.co',
-      key: 'sb_publishable_gTno9PfPlY0v73uiEhpGrQ_nCwCH6ju'
-    };
 
     const DEFAULT_CONFIG = {
       brandName: 'NexaPay',
@@ -200,9 +215,13 @@
       } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
     }
+
     let appConfig = loadConfig();
+    let draftConfig = JSON.parse(JSON.stringify(appConfig));
+    let hasUnpublishedChanges = false;
     let usersList = loadUsers();
     let editingUserId = null;
+    let chatMessages = loadChats();
 
     function getAdminPasscode() { return localStorage.getItem(ADMIN_PASS_KEY) || DEFAULT_ADMIN_PASS; }
     function unlockAdmin(e) {
@@ -213,81 +232,33 @@
       document.getElementById('admin-app').classList.remove('hidden');
       initAdminUI();
     }
-    function lockAdmin() { sessionStorage.removeItem('nexapay_admin_ok'); location.reload(); }
-
+    function lockAdmin() {
+      sessionStorage.removeItem('nexapay_admin_ok');
+      document.getElementById('admin-app').classList.add('hidden');
+      document.getElementById('admin-gate').classList.remove('hidden');
+    }
     function changeAdminPasscode(e) {
       e.preventDefault();
       const cur = document.getElementById('current-admin-pass').value;
-      const next = document.getElementById('new-admin-pass').value.trim();
-      if (cur !== getAdminPasscode()) return showToast('বর্তমান পাসকোড সঠিক নয়!');
-      if (next.length < 4) return showToast('নতুন পাসকোড কমপক্ষে ৪ অক্ষরের হতে হবে!');
+      const next = document.getElementById('new-admin-pass').value;
+      if (cur !== getAdminPasscode()) return showToast('বর্তমান পাসকোড ভুল!');
       localStorage.setItem(ADMIN_PASS_KEY, next);
       e.target.reset();
-      showToast('অ্যাডমিন পাসকোড সফলভাবে পরিবর্তন হয়েছে!', 'success');
+      showToast('পাসকোড আপডেট হয়েছে!', 'success');
     }
 
-    function getSupabaseConfig() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
-        return {
-          url: (saved?.url || DEFAULT_SUPABASE.url).replace(/\/+$/, ''),
-          key: saved?.key || DEFAULT_SUPABASE.key
-        };
-      } catch {
-        return DEFAULT_SUPABASE;
-      }
-    }
-
-    function saveSupabaseConfig() {
-      const url = document.getElementById('sb-url').value.trim().replace(/\/+$/, '') || DEFAULT_SUPABASE.url;
-      const key = document.getElementById('sb-key').value.trim() || DEFAULT_SUPABASE.key;
-      localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, key }));
-      showToast('Supabase কনফিগারেশন সেভ হয়েছে!', 'success');
-    }
-
-    async function pushConfigToSupabase() {
-      const { url, key } = getSupabaseConfig();
-      if (!url || !key) return showToast('আগে Supabase URL এবং Key দিন!');
-      appConfig = loadConfig();
-      try {
-        const res = await fetch(`${url}/rest/v1/site_settings?id=eq.1`, {
-          method: 'PATCH',
-          headers: {
-            'apikey': key,
-            'Authorization': `Bearer ${key}`,
-            'Content-Type': 'application/json',
-            'Prefer': 'return=representation'
-          },
-          body: JSON.stringify({
-            brand_name: appConfig.brandName,
-            primary_color: appConfig.primaryColor,
-            bkash_deposit_number: appConfig.bkashDepositNumber,
-            nagad_deposit_number: appConfig.nagadDepositNumber,
-            min_deposit_amount: Number(appConfig.minDepositAmount || 2000),
-            rate_bkash_personal: appConfig.rateBkashPersonal,
-            rate_bkash_agent: appConfig.rateBkashAgent,
-            rate_nagad_personal: appConfig.rateNagadPersonal,
-            rate_nagad_agent: appConfig.rateNagadAgent,
-            commission_per_approval: Number(appConfig.commissionPerApproval || 50),
-            promo1_title: appConfig.promo1Title,
-            promo2_title: appConfig.promo2Title,
-            promo1_url: appConfig.promo1Url || '',
-            promo2_url: appConfig.promo2Url || '',
-            updated_at: new Date().toISOString()
-          })
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        showToast('সব ডিভাইসে লাইভ সিঙ্ক পুশ হয়েছে!', 'success');
-      } catch (err) {
-        showToast('Supabase সিঙ্ক ব্যর্থ: ' + err.message);
-      }
-    }
-
-    function saveConfig() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig)); }
+    function saveConfig() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig)); } catch (e) {} }
     function loadUsers() {
-      try { const s = JSON.parse(localStorage.getItem(USERS_KEY)); return Array.isArray(s) ? s : []; } catch { return []; }
+      try { const s = JSON.parse(localStorage.getItem(USERS_KEY) || 'null'); return Array.isArray(s) ? s : []; } catch (e) { return []; }
     }
-    function saveUsers() { localStorage.setItem(USERS_KEY, JSON.stringify(usersList)); }
+    function saveUsers() { try { localStorage.setItem(USERS_KEY, JSON.stringify(usersList)); } catch (e) {} }
+    function loadChats() {
+      try { const s = JSON.parse(localStorage.getItem(CHAT_KEY) || 'null'); return Array.isArray(s) ? s : []; } catch (e) { return []; }
+    }
+    function saveChats(list) {
+      chatMessages = list;
+      try { localStorage.setItem(CHAT_KEY, JSON.stringify(list)); } catch (e) {}
+    }
     function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
     function showToast(msg, type = 'info') {
@@ -296,7 +267,117 @@
       el.className = `${type === 'success' ? 'bg-emerald-600' : 'bg-slate-900'} text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg`;
       el.textContent = msg;
       c.appendChild(el);
-      setTimeout(() => el.remove(), 2400);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    function stageConfig(key, value) {
+      draftConfig[key] = value;
+      hasUnpublishedChanges = true;
+      updatePublishBadge();
+    }
+
+    function updatePublishBadge() {
+      const el = document.getElementById('publish-status-badge');
+      if (!el) return;
+      el.textContent = hasUnpublishedChanges ? 'Unsaved draft changes (Publish চাপুন)' : 'All changes published';
+      el.className = hasUnpublishedChanges ? 'font-bold text-amber-600' : 'font-bold text-emerald-600';
+    }
+
+    function discardDraft() {
+      draftConfig = JSON.parse(JSON.stringify(appConfig));
+      hasUnpublishedChanges = false;
+      populateInputs();
+      renderVisibilityToggles();
+      updatePublishBadge();
+      showToast('Draft discarded.', 'info');
+    }
+
+    async function publishChanges() {
+      appConfig = JSON.parse(JSON.stringify(draftConfig));
+      saveConfig();
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/site_settings.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(appConfig)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        hasUnpublishedChanges = false;
+        updatePublishBadge();
+        showToast('সফল! সব ডিভাইসে লাইভ আপডেট হয়েছে।', 'success');
+      } catch (err) {
+        showToast('Firebase সিঙ্ক ব্যর্থ: ' + err.message);
+      }
+    }
+
+    async function syncConfigFromFirebase() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/site_settings.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && typeof data === 'object' && !hasUnpublishedChanges) {
+          appConfig = { ...DEFAULT_CONFIG, ...data, visibility: { ...DEFAULT_CONFIG.visibility, ...(data.visibility || {}) } };
+          draftConfig = JSON.parse(JSON.stringify(appConfig));
+          saveConfig();
+          populateInputs();
+          renderVisibilityToggles();
+        }
+      } catch (e) {}
+    }
+
+    async function syncChatsFromFirebase() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/live_chat.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data)) saveChats(data);
+        else if (data && typeof data === 'object') saveChats(Object.values(data));
+        renderAdminChats();
+      } catch (e) {}
+    }
+
+    function renderAdminChats() {
+      const box = document.getElementById('admin-chat-messages');
+      if (!box) return;
+      box.innerHTML = chatMessages.length === 0
+        ? `<p class="text-slate-400 text-center py-6">কোনো ইউজার মেসেজ নেই।</p>`
+        : chatMessages.map(m => `
+          <div class="rounded-xl p-3 border ${m.sender === 'admin' ? 'bg-emerald-50 border-emerald-200 ml-8' : 'bg-white border-slate-200 mr-8'}">
+            <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
+              <span class="font-bold text-slate-700">${escapeHtml(m.sender === 'admin' ? 'Admin Reply' : (m.userName || 'User'))}</span>
+              <span>${escapeHtml(m.time || '')}</span>
+            </div>
+            <p class="text-slate-800">${escapeHtml(m.text)}</p>
+          </div>
+        `).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendAdminReply(e) {
+      e.preventDefault();
+      const target = document.getElementById('admin-reply-target').value.trim() || 'All';
+      const text = document.getElementById('admin-reply-input').value.trim();
+      if (!text) return;
+      const list = [...chatMessages, {
+        id: 'c_' + Date.now(),
+        sender: 'admin',
+        target,
+        text,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      }];
+      saveChats(list);
+      e.target.reset();
+      renderAdminChats();
+      try {
+        await fetch(`${FIREBASE_DB_URL}/live_chat.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(list)
+        });
+        showToast('রিপ্লাই পাঠানো হয়েছে!', 'success');
+      } catch (err) {
+        showToast('রিপ্লাই পাঠাতে সমস্যা হয়েছে: ' + err.message);
+      }
     }
 
     function switchAdminTab(tabId) {
@@ -304,19 +385,18 @@
       document.getElementById('admin-tab-' + tabId)?.classList.remove('hidden');
       document.querySelectorAll('.admin-tab-btn').forEach(btn => { btn.className = 'admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200'; });
       document.getElementById('tab-btn-' + tabId).className = 'admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white';
+      if (tabId === 'chat') syncChatsFromFirebase();
     }
 
-    function updateConfig(key, value) { appConfig[key] = value; saveConfig(); showToast('Saved!', 'success'); }
     function handleAssetUpload(e, key) {
       const file = e.target.files?.[0];
       if (!file) return;
       const r = new FileReader();
       r.onload = () => {
-        appConfig[key] = r.result;
-        saveConfig();
+        stageConfig(key, r.result);
         const prev = document.getElementById('prev-' + key);
         if (prev) { prev.src = r.result; prev.classList.remove('hidden'); }
-        showToast('Logo uploaded!', 'success');
+        showToast('Logo staged — Publish Changes চাপুন।', 'info');
       };
       r.readAsDataURL(file);
     }
@@ -324,12 +404,32 @@
     function populateInputs() {
       ['brandName', 'primaryColor', 'bkashDepositNumber', 'nagadDepositNumber', 'minDepositAmount', 'dashTitle', 'promo1Title', 'promo1Url', 'promo2Title', 'promo2Url', 'rateBkashPersonal', 'rateBkashAgent', 'rateNagadPersonal', 'rateNagadAgent', 'commissionPerApproval'].forEach(k => {
         const el = document.getElementById('inp-' + k);
-        if (el) el.value = appConfig[k] ?? '';
+        if (el) el.value = draftConfig[k] ?? '';
       });
       ['logoBase64', 'bkashLogoBase64', 'nagadLogoBase64', 'promo1LogoBase64', 'promo2LogoBase64'].forEach(k => {
         const prev = document.getElementById('prev-' + k);
-        if (prev && appConfig[k]) { prev.src = appConfig[k]; prev.classList.remove('hidden'); }
+        if (prev && draftConfig[k]) { prev.src = draftConfig[k]; prev.classList.remove('hidden'); }
       });
+    }
+
+    function renderVisibilityToggles() {
+      const container = document.getElementById('visibility-toggles-container');
+      if (!container) return;
+      const items = [
+        { key: 'heroWallet', label: 'Hero Main Wallet Card' },
+        { key: 'statsGrid', label: 'Commission & Min Deposit Cards' },
+        { key: 'quickActions', label: 'Quick Actions Grid' },
+        { key: 'promoLinks', label: 'Work Website Links' },
+        { key: 'commRates', label: 'Gateway Commission Rates Card' },
+        { key: 'liveActivity', label: 'Live Activity Feed' },
+        { key: 'liveChatBtn', label: 'Floating Live Chat Button' }
+      ];
+      container.innerHTML = items.map(item => `
+        <div class="py-3 flex items-center justify-between gap-4">
+          <span class="text-sm font-medium text-slate-700">${item.label}</span>
+          <input type="checkbox" ${draftConfig.visibility?.[item.key] !== false ? 'checked' : ''} onchange="draftConfig.visibility['${item.key}']=this.checked; hasUnpublishedChanges=true; updatePublishBadge();" class="w-4 h-4 accent-blue-600 cursor-pointer" />
+        </div>
+      `).join('');
     }
 
     function renderAdminUsers() {
@@ -356,7 +456,7 @@
     function openUserBalanceEditor(id) {
       const u = usersList.find(x => x.id === id);
       if (!u) return;
-      editingUserId = id;
+      editingUserId = u.id;
       document.getElementById('edit-user-title').textContent = u.name;
       document.getElementById('edit-user-main').value = u.mainBalance || 0;
       document.getElementById('edit-user-comm').value = u.commissionBalance || 0;
@@ -372,41 +472,44 @@
       u.commissionBalance = Number(document.getElementById('edit-user-comm').value || 0);
       u.withdrawableBalance = Number(document.getElementById('edit-user-withdraw').value || 0);
       u.totalDeposited = Number(document.getElementById('edit-user-deposited').value || 0);
-      saveUsers(); renderAdminUsers(); showToast(`${u.name}-এর ব্যালেন্স আপডেট হয়েছে!`, 'success');
+      saveUsers();
+      renderAdminUsers();
+      showToast('User balance updated!', 'success');
     }
-    function toggleUserStatus(id) { const u = usersList.find(x => x.id === id); if (!u) return; u.status = u.status === 'Active' ? 'Inactive' : 'Active'; saveUsers(); renderAdminUsers(); }
-    function deleteUser(id) { usersList = usersList.filter(x => x.id !== id); saveUsers(); renderAdminUsers(); showToast('User deleted.'); }
-
-    function renderVisibilityToggles() {
-      const c = document.getElementById('visibility-toggles-container');
-      const items = [
-        { key: 'heroWallet', label: 'Hero Main Wallet Card' },
-        { key: 'statsGrid', label: 'Commission & Min Deposit Cards' },
-        { key: 'quickActions', label: 'Quick Actions Grid' },
-        { key: 'promoLinks', label: 'Work Website Links' },
-        { key: 'commRates', label: 'Gateway Commission Rates Card' },
-        { key: 'liveActivity', label: 'Live Activity Feed' },
-        { key: 'liveChatBtn', label: 'Floating Live Chat Button' }
-      ];
-      c.innerHTML = items.map(item => `
-        <div class="py-3 flex items-center justify-between gap-4">
-          <span class="text-sm font-medium text-slate-700">${item.label}</span>
-          <input type="checkbox" ${appConfig.visibility[item.key] !== false ? 'checked' : ''} onchange="appConfig.visibility['${item.key}']=this.checked; saveConfig(); showToast('Updated!');" class="w-4 h-4 accent-blue-600 cursor-pointer" />
-        </div>
-      `).join('');
+    function toggleUserStatus(id) {
+      const u = usersList.find(x => x.id === id);
+      if (!u) return;
+      u.status = u.status === 'Active' ? 'Inactive' : 'Active';
+      saveUsers();
+      renderAdminUsers();
+    }
+    function deleteUser(id) {
+      usersList = usersList.filter(x => x.id !== id);
+      saveUsers();
+      renderAdminUsers();
     }
 
-    function resetToDefaults() { appConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG)); saveConfig(); initAdminUI(); showToast('Reset to default!'); }
+    function resetToDefaults() {
+      draftConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+      hasUnpublishedChanges = true;
+      populateInputs();
+      renderVisibilityToggles();
+      updatePublishBadge();
+      showToast('Draft reset — Publish Changes চাপুন।', 'info');
+    }
+
     function initAdminUI() {
       appConfig = loadConfig();
+      draftConfig = JSON.parse(JSON.stringify(appConfig));
+      hasUnpublishedChanges = false;
       populateInputs();
+      updatePublishBadge();
       renderAdminUsers();
       renderVisibilityToggles();
-      const sb = getSupabaseConfig();
-      const uEl = document.getElementById('sb-url');
-      const kEl = document.getElementById('sb-key');
-      if (uEl) uEl.value = sb.url || '';
-      if (kEl) kEl.value = sb.key || '';
+      renderAdminChats();
+      syncConfigFromFirebase();
+      syncChatsFromFirebase();
+      setInterval(syncChatsFromFirebase, 3000);
     }
 
     if (sessionStorage.getItem('nexapay_admin_ok') === '1') {
