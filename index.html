@@ -4,13 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NexaPay — Dashboard</title>
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <script>
     tailwind.config = {
@@ -65,7 +62,7 @@
 
       <button onclick="switchView('dashboard')" class="flex items-center gap-2.5 focus:outline-none group">
         <div id="header-logo-container" class="flex items-center justify-center">
-          <svg id="default-logo-svg" width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
             <path d="M16 3L29 16L16 29L3 16L16 3Z" fill="#0f294a"/>
             <path d="M16 8L24 16L16 24L8 16L16 8Z" fill="#38bdf8" fill-opacity="0.3"/>
             <path d="M11 16L15 20L21 12" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -102,9 +99,11 @@
         <a href="/admin" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
           <i data-lucide="shield-check" class="w-4 h-4"></i> Open Admin Panel (/admin)
         </a>
-        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
-          <p class="text-[11px] font-semibold text-slate-500">Live Sync Enabled</p>
-          <p class="text-[10px] text-slate-400 mt-0.5 leading-relaxed">Local storage &amp; Supabase settings sync automatically.</p>
+        <div class="bg-emerald-50 rounded-xl p-3 border border-emerald-200/70">
+          <p class="text-[11px] font-semibold text-emerald-700 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Firebase Live Sync
+          </p>
+          <p class="text-[10px] text-emerald-600 mt-0.5 leading-relaxed">Real-time updates enabled for all users.</p>
         </div>
       </div>
     </aside>
@@ -326,7 +325,7 @@
           <form onsubmit="handleWithdrawSubmit(event)" class="space-y-4">
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1.5">Payout Method</label>
-              <select id="wd-method-input" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 bg-white">
+              <select id="wd-method-input" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm bg-white">
                 <option>bKash Personal</option>
                 <option>bKash Agent</option>
                 <option>Nagad Personal</option>
@@ -335,11 +334,11 @@
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1.5">Amount (BDT)</label>
-              <input id="wd-amount-input" type="number" min="100" placeholder="Enter amount" required class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+              <input id="wd-amount-input" type="number" min="100" placeholder="Enter amount" required class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1.5">Receiver Account Number</label>
-              <input id="wd-account-input" type="tel" placeholder="01XXXXXXXXX" required class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+              <input id="wd-account-input" type="tel" placeholder="01XXXXXXXXX" required class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm" />
             </div>
             <button type="submit" class="w-full bg-primary-dynamic text-white font-semibold py-2.5 rounded-xl shadow-sm transition active:scale-[0.99]">Confirm Withdrawal</button>
           </form>
@@ -398,17 +397,6 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="saved-gateways-list"></div>
-
-        <div id="gateway-approval-section" class="hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-card space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-sm font-bold text-slate-900">Incoming Deposit Approvals (ডিপোজিট অ্যাপ্রুভাল কাজ)</h2>
-              <p class="text-xs text-slate-500 mt-0.5">প্রতিটি ডিপোজিট অ্যাপ্রুভ করলে আপনার কমিশন ওয়ালেটে <span id="gw-comm-per-approval" class="font-bold text-emerald-600">৳ 50</span> যোগ হবে।</p>
-            </div>
-            <button type="button" onclick="simulateIncomingDeposit()" class="text-xs font-bold bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200 px-3 py-1.5 rounded-xl transition">+ Simulate Random Request</button>
-          </div>
-          <div id="gw-pending-approvals-list" class="space-y-3"></div>
-        </div>
       </section>
 
       <!-- 5. KYC VIEW -->
@@ -506,11 +494,11 @@
       <span class="font-bold text-sm">Live Support</span>
       <button onclick="toggleChatWidget()" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
     </div>
-    <div class="p-4 h-48 overflow-y-auto space-y-2 text-xs bg-slate-50">
+    <div id="chat-messages" class="p-4 h-56 overflow-y-auto space-y-2 text-xs bg-slate-50">
       <div class="bg-white border border-slate-200 rounded-xl p-2.5 max-w-[85%] text-slate-700">Hello! Welcome to NexaPay support. How can we assist you today?</div>
     </div>
-    <form onsubmit="handleDemoSubmit(event, 'Chat message sent!'); event.target.reset();" class="p-2.5 border-t border-slate-200 flex gap-2 bg-white">
-      <input type="text" placeholder="Type a message..." required class="flex-1 text-xs rounded-xl border border-slate-200 px-3 py-2" />
+    <form onsubmit="handleChatSend(event)" class="p-2.5 border-t border-slate-200 flex gap-2 bg-white">
+      <input id="chat-input" type="text" placeholder="Type a message..." required class="flex-1 text-xs rounded-xl border border-slate-200 px-3 py-2" />
       <button type="submit" class="bg-[#10b981] text-white px-3 py-2 rounded-xl text-xs font-bold">Send</button>
     </form>
   </div>
@@ -524,7 +512,7 @@
         <button type="button" id="auth-tab-login" onclick="setAuthMode('login')" class="flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-500">Login</button>
       </div>
       <h2 id="auth-modal-title" class="text-lg font-bold text-slate-900">Create Account</h2>
-      <p class="text-xs text-slate-500 mt-0.5 mb-4">New users appear directly in Admin → Users Management</p>
+      <p class="text-xs text-slate-500 mt-0.5 mb-4">New users appear directly in Admin Panel</p>
       <form onsubmit="handleAuthSubmit(event)" class="space-y-3">
         <div id="auth-name-wrap">
           <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name</label>
@@ -544,14 +532,11 @@
   </div>
 
   <script>
+    const FIREBASE_DB_URL = 'https://nexapay-d95eb-default-rtdb.firebaseio.com';
     const STORAGE_KEY = 'nexapay_final_preview_cfg_v1';
     const USERS_KEY = 'nexapay_final_preview_users_v1';
     const SESSION_KEY = 'nexapay_active_session_v1';
-    const SB_CFG_KEY = 'nexapay_supabase_cfg_v1';
-    const DEFAULT_SUPABASE = {
-      url: 'https://zweqlxtjqqieqlzcgbmb.supabase.co',
-      key: 'sb_publishable_gTno9PfPlY0v73uiEhpGrQ_nCwCH6ju'
-    };
+    const CHAT_KEY = 'nexapay_live_chat_v1';
 
     const DEFAULT_CONFIG = {
       brandName: 'NexaPay',
@@ -568,57 +553,21 @@
       liveChatText: 'Live Chat',
       dashTitle: 'Dashboard',
       dashSubtitle: 'Welcome to your NexaPay account',
-      dashOverviewBadge: 'Account Overview',
-      walletLabel: 'MAIN WALLET',
-      walletSubtitle: 'Available balance',
-      walletDepositBtn: 'Deposit',
-      walletWithdrawBtn: 'Withdraw',
-      commWalletLabel: 'COMMISSION WALLET',
-      minDepositLabel: 'MINIMUM DEPOSIT',
-      promoHeading: 'Work Website',
-      promo1Label: 'WORK SITE 1',
       promo1Title: 'Website One',
       promo1Url: '',
-      promo2Label: 'WORK SITE 2',
       promo2Title: 'Website Two',
       promo2Url: '',
-      ratesHeading: 'Gateway Commission Rates',
       rateBkashPersonal: '2.5%',
       rateBkashAgent: '3.5%',
       rateNagadPersonal: '2.5%',
       rateNagadAgent: '3.5%',
       commissionPerApproval: 50,
-      ratesFooterNote: 'Commission credited to separate Commission Wallet.',
-      activityHeading: 'Live Deposit & Withdrawal Activity',
-      activityBadge: 'DEMO',
-      activityFooterNote: 'Simulated sample activity, not actual transactions.',
       disclaimerText: 'Preview only — no live payment or account processing is connected.',
       visibility: { heroWallet: true, statsGrid: true, quickActions: true, promoLinks: true, commRates: true, liveActivity: true, liveChatBtn: true }
     };
 
     const DEFAULT_USERS = [
-      { id: 'u_demo_1', name: 'Rahim Uddin', contact: '01711-223344', password: 'demo', status: 'Active', mainBalance: 0, withdrawableBalance: 0, commissionBalance: 0, totalDeposited: 0, gateways: [], history: [] },
-      { id: 'u_demo_2', name: 'Karim Ahmed', contact: '01811-556677', password: 'demo', status: 'Active', mainBalance: 5000, withdrawableBalance: 2500, commissionBalance: 450, totalDeposited: 5000, gateways: [{ type: 'bKash Personal', number: '01811-556677' }], history: [] }
-    ];
-
-    let appConfig = loadConfig();
-    let usersList = loadUsers();
-    let activeUserId = usersList[0]?.id || 'u_demo_1';
-    let isLoggedIn = false;
-    let selectedDepositMethod = 'bkash';
-    let authMode = 'signup';
-    let currentView = 'dashboard';
-    let sidebarOpenDesktop = true;
-
-    let liveActivityFeed = [
-      { phone: '015••••62', type: 'Withdrawal', amount: 17500 },
-      { phone: '015••••66', type: 'Deposit', amount: 18500 },
-      { phone: '018••••43', type: 'Deposit', amount: 17000 },
-      { phone: '016••••10', type: 'Withdrawal', amount: 4000 }
-    ];
-    let pendingApprovals = [
-      { id: 'req_1', sender: '01722-884411', method: 'bKash Personal', amount: 2500, trxId: 'TRX9K82L1' },
-      { id: 'req_2', sender: '01855-339922', method: 'Nagad Personal', amount: 5000, trxId: 'NGD4P71Q9' }
+      { id: 'u_demo_1', name: 'Demo User', contact: '01700-000000', password: 'demo', status: 'Active', mainBalance: 0, withdrawableBalance: 0, commissionBalance: 0, totalDeposited: 0, gateways: [], history: [] }
     ];
 
     const NAV_ITEMS = [
@@ -632,28 +581,49 @@
       { id: 'contact', label: 'Contact Us', icon: 'message-circle' }
     ];
 
+    let appConfig = loadConfig();
+    let usersList = loadUsers();
+    let activeUserId = usersList[0]?.id || 'u_demo_1';
+    let isLoggedIn = false;
+    let selectedDepositMethod = 'bkash';
+    let authMode = 'signup';
+    let currentView = 'dashboard';
+    let sidebarOpenDesktop = true;
+    let chatMessages = loadChatMessages();
+    let liveActivityFeed = [
+      { phone: '017••••42', type: 'Deposit', amount: 2500 },
+      { phone: '018••••91', type: 'Withdrawal', amount: 4000 },
+      { phone: '019••••15', type: 'Deposit', amount: 5000 }
+    ];
+
     function loadConfig() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          return { ...DEFAULT_CONFIG, ...parsed, visibility: { ...DEFAULT_CONFIG.visibility, ...(parsed.visibility || {}) } };
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+          return { ...DEFAULT_CONFIG, ...saved, visibility: { ...DEFAULT_CONFIG.visibility, ...(saved.visibility || {}) } };
         }
       } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
     }
     function saveConfig() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig)); } catch (e) {} }
+
     function loadUsers() {
       try {
-        const saved = localStorage.getItem(USERS_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-        }
+        const saved = JSON.parse(localStorage.getItem(USERS_KEY) || 'null');
+        if (Array.isArray(saved) && saved.length > 0) return saved;
       } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_USERS));
     }
     function saveUsers() { try { localStorage.setItem(USERS_KEY, JSON.stringify(usersList)); } catch (e) {} }
+
+    function loadChatMessages() {
+      try { const s = JSON.parse(localStorage.getItem(CHAT_KEY) || 'null'); return Array.isArray(s) ? s : []; } catch (e) { return []; }
+    }
+    function saveChatMessages(list) {
+      chatMessages = list;
+      try { localStorage.setItem(CHAT_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
     function restoreSession() {
       try {
         const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
@@ -669,6 +639,50 @@
     function setText(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
     function setDisplay(id, show, displayType = 'block') { const el = document.getElementById(id); if (el) el.style.display = show ? displayType : 'none'; }
     function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+
+    // -------- FIREBASE REALTIME SYNC --------
+    async function syncConfigFromFirebase() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/site_settings.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && typeof data === 'object') {
+          appConfig = {
+            ...DEFAULT_CONFIG,
+            ...appConfig,
+            ...data,
+            visibility: { ...DEFAULT_CONFIG.visibility, ...(appConfig.visibility || {}), ...(data.visibility || {}) }
+          };
+          saveConfig();
+          applyConfigToUI();
+        }
+      } catch (e) {}
+    }
+
+    async function syncChatsFromFirebase() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/live_chat.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          saveChatMessages(data);
+          renderUserChatMessages();
+        } else if (data && typeof data === 'object') {
+          saveChatMessages(Object.values(data));
+          renderUserChatMessages();
+        }
+      } catch (e) {}
+    }
+
+    async function pushChatsToFirebase(list) {
+      try {
+        await fetch(`${FIREBASE_DB_URL}/live_chat.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(list)
+        });
+      } catch (e) {}
+    }
 
     function applyConfigToUI() {
       document.documentElement.style.setProperty('--primary-color', appConfig.primaryColor || '#2563eb');
@@ -688,10 +702,10 @@
           : `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><path d="M16 3L29 16L16 29L3 16L16 3Z" fill="#0f294a"/><path d="M16 8L24 16L16 24L8 16L16 8Z" fill="#38bdf8" fill-opacity="0.3"/><path d="M11 16L15 20L21 12" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       }
 
-      const bkashContent = appConfig.bkashLogoBase64 ? `<img src="${appConfig.bkashLogoBase64}" class="w-full h-full object-cover" />` : `<span class="text-sm font-extrabold text-pink-600">bKash</span>`;
-      const nagadContent = appConfig.nagadLogoBase64 ? `<img src="${appConfig.nagadLogoBase64}" class="w-full h-full object-cover" />` : `<span class="text-sm font-extrabold text-orange-600">Nagad</span>`;
-      ['dep-bkash-logo-box'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = bkashContent; });
-      ['dep-nagad-logo-box'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = nagadContent; });
+      const bkashBox = document.getElementById('dep-bkash-logo-box');
+      if (bkashBox) bkashBox.innerHTML = appConfig.bkashLogoBase64 ? `<img src="${appConfig.bkashLogoBase64}" class="w-full h-full object-cover" />` : `<span class="text-sm font-extrabold text-pink-600">bKash</span>`;
+      const nagadBox = document.getElementById('dep-nagad-logo-box');
+      if (nagadBox) nagadBox.innerHTML = appConfig.nagadLogoBase64 ? `<img src="${appConfig.nagadLogoBase64}" class="w-full h-full object-cover" />` : `<span class="text-sm font-extrabold text-orange-600">Nagad</span>`;
 
       const p1Box = document.getElementById('promo-1-logo-box');
       if (p1Box && appConfig.promo1LogoBase64) p1Box.innerHTML = `<img src="${appConfig.promo1LogoBase64}" class="w-full h-full object-cover" />`;
@@ -739,6 +753,50 @@
       renderGatewayView();
     }
 
+    function toggleChatWidget() {
+      const w = document.getElementById('chat-widget');
+      if (w) {
+        w.classList.toggle('hidden');
+        w.classList.toggle('flex');
+        renderUserChatMessages();
+        syncChatsFromFirebase();
+      }
+    }
+
+    function renderUserChatMessages() {
+      const box = document.getElementById('chat-messages');
+      if (!box) return;
+      const welcome = `<div class="bg-white border border-slate-200 rounded-xl p-2.5 max-w-[85%] text-slate-700">Hello! Welcome to NexaPay support. How can we assist you today?</div>`;
+      const itemsHtml = chatMessages.map(m => `
+        <div class="rounded-xl p-2.5 max-w-[88%] ${m.sender === 'admin' ? 'bg-emerald-50 border border-emerald-200 text-slate-800' : 'bg-blue-600 text-white ml-auto'}">
+          <p class="text-[10px] opacity-75 mb-0.5">${escapeHtml(m.sender === 'admin' ? 'Support Admin' : (m.userName || 'You'))} • ${escapeHtml(m.time || '')}</p>
+          <p>${escapeHtml(m.text)}</p>
+        </div>
+      `).join('');
+      box.innerHTML = welcome + itemsHtml;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function handleChatSend(event) {
+      event.preventDefault();
+      const input = document.getElementById('chat-input');
+      const text = input?.value.trim();
+      if (!text) return;
+      const user = getActiveUser();
+      const list = [...chatMessages, {
+        id: 'c_' + Date.now(),
+        sender: 'user',
+        userName: isLoggedIn ? (user?.name || 'User') : 'Guest User',
+        text,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      }];
+      saveChatMessages(list);
+      input.value = '';
+      renderUserChatMessages();
+      await pushChatsToFirebase(list);
+      showToast('Message sent!', 'success');
+    }
+
     function handlePromoClick(num) {
       const url = num === 1 ? appConfig.promo1Url : appConfig.promo2Url;
       if (url && /^https?:\/\//i.test(url)) return true;
@@ -763,12 +821,14 @@
 
     function copyDepositNumber() {
       const num = selectedDepositMethod === 'bkash' ? appConfig.bkashDepositNumber : appConfig.nagadDepositNumber;
-      const ta = document.createElement('textarea');
-      ta.value = num;
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); showToast('Number copied: ' + num, 'success'); } catch (e) {}
-      document.body.removeChild(ta);
+      navigator.clipboard?.writeText(num).then(() => showToast('Number copied: ' + num, 'success')).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = num;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('Number copied: ' + num, 'success'); } catch (e) {}
+        document.body.removeChild(ta);
+      });
     }
 
     function handleDepositSubmit(event) {
@@ -823,47 +883,6 @@
       event.target.reset();
     }
 
-    function setAuthMode(mode) {
-      authMode = mode;
-      const s = document.getElementById('auth-tab-signup');
-      const l = document.getElementById('auth-tab-login');
-      const w = document.getElementById('auth-name-wrap');
-      if (s && l && w) {
-        s.className = `flex-1 py-1.5 text-xs font-bold rounded-lg ${mode === 'signup' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`;
-        l.className = `flex-1 py-1.5 text-xs font-bold rounded-lg ${mode === 'login' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`;
-        w.style.display = mode === 'signup' ? 'block' : 'none';
-      }
-      setText('auth-modal-title', mode === 'signup' ? 'Create Account' : 'Welcome Back');
-      setText('auth-submit-btn', mode === 'signup' ? 'Sign Up' : 'Login');
-    }
-
-    function handleAuthSubmit(event) {
-      event.preventDefault();
-      const name = document.getElementById('auth-name-input')?.value.trim() || 'New User';
-      const contact = document.getElementById('auth-phone-input')?.value.trim();
-      const pass = document.getElementById('auth-pass-input')?.value || '';
-      if (!contact) return;
-      if (authMode === 'signup') {
-        const newUser = { id: 'u_' + Date.now(), name, contact, password: pass, status: 'Active', mainBalance: 0, withdrawableBalance: 0, commissionBalance: 0, totalDeposited: 0, gateways: [], history: [] };
-        usersList.unshift(newUser);
-        activeUserId = newUser.id;
-        isLoggedIn = true;
-        saveUsers();
-        persistSession();
-        applyConfigToUI();
-        showToast('Account created & logged in!', 'success');
-      } else {
-        const found = usersList.find(u => u.contact === contact);
-        if (found) activeUserId = found.id;
-        isLoggedIn = true;
-        persistSession();
-        applyConfigToUI();
-        showToast('Logged in successfully!', 'success');
-      }
-      event.target.reset();
-      closeAuthModal();
-    }
-
     function renderGatewayView() {
       const user = getActiveUser();
       if (!user) return;
@@ -872,7 +891,6 @@
       setText('gateway-comm-balance', formatBDT(user.commissionBalance));
       setText('gateway-total-deposited', '৳ ' + Number(user.totalDeposited || 0).toLocaleString('en-US'));
       setText('gw-lock-amount', '৳ ' + minDep.toLocaleString('en-US'));
-      setText('gw-comm-per-approval', '৳ ' + Number(appConfig.commissionPerApproval || 50));
       setDisplay('gateway-lock-banner', !isUnlocked, 'flex');
       ['gw-type-input', 'gw-number-input', 'gw-submit-btn'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = !isUnlocked; });
 
@@ -883,44 +901,6 @@
           ? `<div class="sm:col-span-2 bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-400">No gateway numbers added yet.</div>`
           : gws.map(g => `<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-card flex items-center justify-between"><div><span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${g.type.includes('bKash') ? 'bg-pink-50 text-pink-600' : 'bg-orange-50 text-orange-600'}">${escapeHtml(g.type)}</span><p class="text-sm font-bold text-slate-900 mt-1.5 font-mono">${escapeHtml(g.number)}</p></div><span class="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">Active</span></div>`).join('');
       }
-      document.getElementById('gateway-approval-section')?.classList.toggle('hidden', !(isUnlocked && gws.length > 0));
-      renderPendingApprovals();
-    }
-
-    function renderPendingApprovals() {
-      const container = document.getElementById('gw-pending-approvals-list');
-      if (!container) return;
-      const comm = Number(appConfig.commissionPerApproval || 50);
-      container.innerHTML = pendingApprovals.length === 0
-        ? `<div class="rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-400">কোনো পেন্ডিং ডিপোজিট রিকোয়েস্ট নেই।</div>`
-        : pendingApprovals.map(req => `
-          <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${req.method.includes('bKash') ? 'bg-pink-50 text-pink-600' : 'bg-orange-50 text-orange-600'}">${escapeHtml(req.method)}</span>
-              <p class="text-sm font-bold text-slate-900 mt-1">${escapeHtml(req.sender)} — <span class="text-blue-600">৳ ${Number(req.amount).toLocaleString('en-US')}</span></p>
-              <p class="text-[11px] text-emerald-600 font-semibold">Commission: +৳ ${comm}</p>
-            </div>
-            <div class="flex gap-2">
-              <button type="button" onclick="approveIncomingDeposit('${req.id}')" class="bg-emerald-600 text-white text-xs font-bold px-4 py-2 rounded-xl">Approve</button>
-              <button type="button" onclick="rejectIncomingDeposit('${req.id}')" class="bg-white text-rose-600 border border-rose-200 text-xs font-bold px-3 py-2 rounded-xl">Reject</button>
-            </div>
-          </div>
-        `).join('');
-    }
-
-    function approveIncomingDeposit(reqId) {
-      const user = getActiveUser();
-      const comm = Number(appConfig.commissionPerApproval || 50);
-      if (user) { user.commissionBalance = Number(user.commissionBalance || 0) + comm; saveUsers(); }
-      pendingApprovals = pendingApprovals.filter(r => r.id !== reqId);
-      applyConfigToUI();
-      showToast(`Approved! +৳ ${comm} added to Commission Wallet.`, 'success');
-    }
-    function rejectIncomingDeposit(reqId) { pendingApprovals = pendingApprovals.filter(r => r.id !== reqId); renderPendingApprovals(); showToast('Rejected.', 'info'); }
-    function simulateIncomingDeposit() {
-      const prefixes = ['017', '018', '019', '016', '015'];
-      pendingApprovals.unshift({ id: 'req_' + Date.now(), sender: prefixes[Math.floor(Math.random() * prefixes.length)] + Math.floor(10 + Math.random() * 89) + '-' + Math.floor(100000 + Math.random() * 899999), method: 'bKash Personal', amount: [1000, 2000, 3000, 5000][Math.floor(Math.random() * 4)], trxId: 'TX' + Date.now().toString().slice(-6) });
-      renderPendingApprovals();
     }
 
     function renderUserHistory() {
@@ -989,7 +969,47 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function toggleChatWidget() { const w = document.getElementById('chat-widget'); if (w) { w.classList.toggle('hidden'); w.classList.toggle('flex'); } }
+    function setAuthMode(mode) {
+      authMode = mode;
+      const s = document.getElementById('auth-tab-signup');
+      const l = document.getElementById('auth-tab-login');
+      const w = document.getElementById('auth-name-wrap');
+      if (s && l && w) {
+        s.className = `flex-1 py-1.5 text-xs font-bold rounded-lg ${mode === 'signup' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`;
+        l.className = `flex-1 py-1.5 text-xs font-bold rounded-lg ${mode === 'login' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`;
+        w.style.display = mode === 'signup' ? 'block' : 'none';
+      }
+      setText('auth-modal-title', mode === 'signup' ? 'Create Account' : 'Welcome Back');
+      setText('auth-submit-btn', mode === 'signup' ? 'Sign Up' : 'Login');
+    }
+
+    function handleAuthSubmit(event) {
+      event.preventDefault();
+      const name = document.getElementById('auth-name-input')?.value.trim() || 'New User';
+      const contact = document.getElementById('auth-phone-input')?.value.trim();
+      const pass = document.getElementById('auth-pass-input')?.value || '';
+      if (!contact) return;
+      if (authMode === 'signup') {
+        const newUser = { id: 'u_' + Date.now(), name, contact, password: pass, status: 'Active', mainBalance: 0, withdrawableBalance: 0, commissionBalance: 0, totalDeposited: 0, gateways: [], history: [] };
+        usersList.unshift(newUser);
+        activeUserId = newUser.id;
+        isLoggedIn = true;
+        saveUsers();
+        persistSession();
+        applyConfigToUI();
+        showToast('Account created & logged in!', 'success');
+      } else {
+        const found = usersList.find(u => u.contact === contact);
+        if (found) activeUserId = found.id;
+        isLoggedIn = true;
+        persistSession();
+        applyConfigToUI();
+        showToast('Logged in successfully!', 'success');
+      }
+      event.target.reset();
+      closeAuthModal();
+    }
+
     function openAuthModal() { const m = document.getElementById('auth-modal'); if (m) { m.classList.remove('hidden'); m.classList.add('flex'); } }
     function closeAuthModal() { const m = document.getElementById('auth-modal'); if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } }
     function handleDemoSubmit(event, message) { event.preventDefault(); showToast(message || 'Submitted!', 'success'); }
@@ -1004,80 +1024,17 @@
       setTimeout(() => el.remove(), 2600);
     }
 
-    function getActiveSupabaseConfig() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
-        return {
-          url: (saved?.url || DEFAULT_SUPABASE.url).replace(/\/+$/, ''),
-          key: saved?.key || DEFAULT_SUPABASE.key
-        };
-      } catch (e) {
-        return DEFAULT_SUPABASE;
-      }
-    }
-
-    async function syncConfigFromSupabase() {
-      try {
-        const sb = getActiveSupabaseConfig();
-        if (!sb.url || !sb.key) return;
-        const res = await fetch(`${sb.url}/rest/v1/site_settings?id=eq.1&select=*&t=${Date.now()}`, {
-          cache: 'no-store',
-          headers: {
-            'apikey': sb.key,
-            'Authorization': `Bearer ${sb.key}`,
-            'Cache-Control': 'no-cache'
-          }
-        });
-        if (!res.ok) {
-          console.warn('Supabase sync failed:', res.status, await res.text());
-          return;
-        }
-        const rows = await res.json();
-        const row = Array.isArray(rows) ? rows[0] : null;
-        if (!row) return;
-        appConfig = {
-          ...appConfig,
-          brandName: row.brand_name ?? appConfig.brandName,
-          primaryColor: row.primary_color ?? appConfig.primaryColor,
-          bkashDepositNumber: row.bkash_deposit_number ?? appConfig.bkashDepositNumber,
-          nagadDepositNumber: row.nagad_deposit_number ?? appConfig.nagadDepositNumber,
-          minDepositAmount: Number(row.min_deposit_amount ?? appConfig.minDepositAmount),
-          rateBkashPersonal: row.rate_bkash_personal ?? appConfig.rateBkashPersonal,
-          rateBkashAgent: row.rate_bkash_agent ?? appConfig.rateBkashAgent,
-          rateNagadPersonal: row.rate_nagad_personal ?? appConfig.rateNagadPersonal,
-          rateNagadAgent: row.rate_nagad_agent ?? appConfig.rateNagadAgent,
-          commissionPerApproval: Number(row.commission_per_approval ?? appConfig.commissionPerApproval),
-          promo1Title: row.promo1_title ?? appConfig.promo1Title,
-          promo2Title: row.promo2_title ?? appConfig.promo2Title,
-          promo1Url: row.promo1_url ?? appConfig.promo1Url,
-          promo2Url: row.promo2_url ?? appConfig.promo2Url
-        };
-        saveConfig();
-        applyConfigToUI();
-        selectDepositMethod(selectedDepositMethod);
-      } catch (e) {
-        console.warn('Supabase sync error:', e);
-      }
-    }
-
-    window.addEventListener('storage', (e) => {
-      if (e.key === STORAGE_KEY || e.key === USERS_KEY) {
-        appConfig = loadConfig();
-        usersList = loadUsers();
-        restoreSession();
-        applyConfigToUI();
-        renderUserHistory();
-      }
-    });
-
     window.addEventListener('DOMContentLoaded', () => {
       restoreSession();
       renderSidebar();
       applyConfigToUI();
       renderUserHistory();
       renderLiveActivity();
-      syncConfigFromSupabase();
-      setInterval(syncConfigFromSupabase, 5000);
+      renderUserChatMessages();
+      syncConfigFromFirebase();
+      syncChatsFromFirebase();
+      setInterval(syncConfigFromFirebase, 2500);
+      setInterval(syncChatsFromFirebase, 2500);
       setInterval(pushRandomLiveActivity, 3200);
       if (window.lucide) lucide.createIcons();
     });
