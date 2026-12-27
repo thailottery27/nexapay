@@ -81,6 +81,14 @@
         <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Work Site 1 Redirect Link (https://...)</label><input id="inp-promo1Url" type="url" oninput="stageConfig('promo1Url', this.value)" placeholder="https://example.com" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
         <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Work Site 2 Title</label><input id="inp-promo2Title" type="text" oninput="stageConfig('promo2Title', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
         <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Work Site 2 Redirect Link (https://...)</label><input id="inp-promo2Url" type="url" oninput="stageConfig('promo2Url', this.value)" placeholder="https://example.com" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Activity Badge Text (e.g. LIVE)</label><input id="inp-activityBadge" type="text" oninput="stageConfig('activityBadge', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Activity Footer Note</label><input id="inp-activityFooterNote" type="text" oninput="stageConfig('activityFooterNote', this.value)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Telegram Link (https://t.me/...)</label><input id="inp-telegramUrl" type="url" oninput="stageConfig('telegramUrl', this.value)" placeholder="https://t.me/yourchannel" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">WhatsApp Link (https://wa.me/...)</label><input id="inp-whatsappUrl" type="url" oninput="stageConfig('whatsappUrl', this.value)" placeholder="https://wa.me/8801XXXXXXXXX" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" /></div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
+        <div class="space-y-2"><label class="block text-xs font-semibold text-slate-700">Telegram Logo</label><input type="file" accept="image/*" onchange="handleAssetUpload(event, 'telegramLogoBase64')" class="text-xs" /><img id="prev-telegramLogoBase64" class="w-12 h-12 rounded-lg border hidden object-cover" /></div>
+        <div class="space-y-2"><label class="block text-xs font-semibold text-slate-700">WhatsApp Logo</label><input type="file" accept="image/*" onchange="handleAssetUpload(event, 'whatsappLogoBase64')" class="text-xs" /><img id="prev-whatsappLogoBase64" class="w-12 h-12 rounded-lg border hidden object-cover" /></div>
       </div>
     </div>
 
@@ -189,6 +197,12 @@
       nagadLogoBase64: '',
       promo1LogoBase64: '',
       promo2LogoBase64: '',
+      telegramLogoBase64: '',
+      whatsappLogoBase64: '',
+      telegramUrl: '',
+      whatsappUrl: '',
+      activityBadge: 'LIVE',
+      activityFooterNote: 'Simulated sample activity, not actual transactions.',
       bkashDepositNumber: '01700-000000',
       nagadDepositNumber: '01800-000000',
       minDepositAmount: 2000,
@@ -402,11 +416,11 @@
     }
 
     function populateInputs() {
-      ['brandName', 'primaryColor', 'bkashDepositNumber', 'nagadDepositNumber', 'minDepositAmount', 'dashTitle', 'promo1Title', 'promo1Url', 'promo2Title', 'promo2Url', 'rateBkashPersonal', 'rateBkashAgent', 'rateNagadPersonal', 'rateNagadAgent', 'commissionPerApproval'].forEach(k => {
+      ['brandName', 'primaryColor', 'bkashDepositNumber', 'nagadDepositNumber', 'minDepositAmount', 'dashTitle', 'promo1Title', 'promo1Url', 'promo2Title', 'promo2Url', 'activityBadge', 'activityFooterNote', 'telegramUrl', 'whatsappUrl', 'rateBkashPersonal', 'rateBkashAgent', 'rateNagadPersonal', 'rateNagadAgent', 'commissionPerApproval'].forEach(k => {
         const el = document.getElementById('inp-' + k);
         if (el) el.value = draftConfig[k] ?? '';
       });
-      ['logoBase64', 'bkashLogoBase64', 'nagadLogoBase64', 'promo1LogoBase64', 'promo2LogoBase64'].forEach(k => {
+      ['logoBase64', 'bkashLogoBase64', 'nagadLogoBase64', 'promo1LogoBase64', 'promo2LogoBase64', 'telegramLogoBase64', 'whatsappLogoBase64'].forEach(k => {
         const prev = document.getElementById('prev-' + k);
         if (prev && draftConfig[k]) { prev.src = draftConfig[k]; prev.classList.remove('hidden'); }
       });
