@@ -48,6 +48,8 @@
       <button onclick="switchAdminTab('texts')" id="tab-btn-texts" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">2. Texts &amp; Links</button>
       <button onclick="switchAdminTab('rates')" id="tab-btn-rates" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">3. Commission Rates</button>
       <button onclick="switchAdminTab('users')" id="tab-btn-users" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">4. Users &amp; Balances</button>
+      <button onclick="switchAdminTab('deposits')" id="tab-btn-deposits" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">Deposits</button>
+      <button onclick="switchAdminTab('kyc')" id="tab-btn-kyc" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">KYC</button>
       <button onclick="switchAdminTab('layout')" id="tab-btn-layout" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">5. Layout</button>
       <button onclick="switchAdminTab('chat')" id="tab-btn-chat" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">6. Live Chat</button>
       <button onclick="switchAdminTab('security')" id="tab-btn-security" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">7. Security</button>
@@ -130,6 +132,30 @@
         <button type="button" onclick="saveEditedUserBalance()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Save User Balance</button>
       </div>
       <div id="admin-users-list" class="space-y-3"></div>
+    </div>
+
+    <!-- TAB: DEPOSITS APPROVAL -->
+    <div id="admin-tab-deposits" class="admin-tab-panel hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Deposit Requests (Approve / Reject)</h2>
+          <p class="text-xs text-slate-500">TrxID ও অ্যামাউন্ট যাচাই করে Approve করলে ইউজারের ব্যালেন্স যুক্ত হবে</p>
+        </div>
+        <button type="button" onclick="syncDepositsFromFirebase()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl">Refresh</button>
+      </div>
+      <div id="admin-deposits-list" class="space-y-3"></div>
+    </div>
+
+    <!-- TAB: KYC APPROVAL -->
+    <div id="admin-tab-kyc" class="admin-tab-panel hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">KYC Verification Requests</h2>
+          <p class="text-xs text-slate-500">NID / Passport তথ্য যাচাই করে Approve বা Reject করুন</p>
+        </div>
+        <button type="button" onclick="syncKycFromFirebase()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl">Refresh</button>
+      </div>
+      <div id="admin-kyc-list" class="space-y-3"></div>
     </div>
 
     <!-- TAB 5: LAYOUT -->
@@ -236,8 +262,26 @@
     let usersList = loadUsers();
     let editingUserId = null;
     let chatMessages = loadChats();
+    let depositsList = [];
+    let kycList = [];
 
-    function getAdminPasscode() { return localStorage.getItem(ADMIN_PASS_KEY) || DEFAULT_ADMIN_PASS; }
+    function getAdminPasscode() {
+      try {
+        return localStorage.getItem(ADMIN_PASS_KEY) || DEFAULT_ADMIN_PASS;
+      } catch (e) {
+        return DEFAULT_ADMIN_PASS;
+      }
+    }
+
+    function loadChats() {
+      try {
+        const s = JSON.parse(localStorage.getItem(CHAT_KEY) || 'null');
+        return Array.isArray(s) ? s : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
     function unlockAdmin(e) {
       e.preventDefault();
       if (document.getElementById('admin-pass-input').value !== getAdminPasscode()) return showToast('ভুল পাসকোড!');
@@ -291,8 +335,133 @@
         }
       } catch (e) {}
     }
-    function loadChats() {
-      try { const s = JSON.parse(localStorage.getItem(CHAT_KEY) || 'null'); return Array.isArray(s) ? s : []; } catch (e) { return []; }
+
+    async function syncDepositsFromFirebase() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/transactions.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        depositsList = Array.isArray(data) ? data : (data && typeof data === 'object' ? Object.values(data) : []);
+        renderAdminDeposits();
+      } catch (e) {}
+    }
+
+    async function syncKycFromFirebase() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/kyc_requests.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        kycList = Array.isArray(data) ? data : (data && typeof data === 'object' ? Object.values(data) : []);
+        renderAdminKyc();
+      } catch (e) {}
+    }
+
+    function renderAdminDeposits() {
+      const box = document.getElementById('admin-deposits-list');
+      if (!box) return;
+      const items = depositsList.filter(d => d && d.type === 'Deposit');
+      box.innerHTML = items.length === 0
+        ? `<p class="text-xs text-slate-400">কোনো ডিপোজিট রিকোয়েস্ট নেই।</p>`
+        : items.map(tx => `
+          <div class="rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
+            <div>
+              <p class="text-sm font-bold text-slate-900">${escapeHtml(tx.userName || 'User')} • <span class="text-blue-600">৳ ${Number(tx.amount || 0).toLocaleString('en-US')}</span>
+                <span class="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full ${tx.status === 'Approved' ? 'bg-emerald-50 text-emerald-700' : tx.status === 'Rejected' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'}">${escapeHtml(tx.status || 'Pending')}</span>
+              </p>
+              <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(tx.method || '')} • TrxID: <span class="font-mono font-semibold text-slate-700">${escapeHtml(tx.trxId || '')}</span> • ${escapeHtml(tx.date || '')}</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="reviewDeposit('${tx.id}', 'Approved')" class="text-xs font-bold bg-emerald-600 text-white px-3.5 py-1.5 rounded-lg">Approve</button>
+              <button type="button" onclick="reviewDeposit('${tx.id}', 'Rejected')" class="text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200 px-3.5 py-1.5 rounded-lg">Reject</button>
+            </div>
+          </div>
+        `).join('');
+    }
+
+    async function reviewDeposit(txId, status) {
+      const tx = depositsList.find(d => d.id === txId);
+      if (!tx) return;
+      const prevStatus = tx.status;
+      tx.status = status;
+
+      if (status === 'Approved' && prevStatus !== 'Approved') {
+        const user = usersList.find(u => u.id === tx.userId || u.contact === tx.userContact);
+        const amt = Number(tx.amount || 0);
+        if (user) {
+          user.mainBalance = Number(user.mainBalance || 0) + amt;
+          user.withdrawableBalance = Number(user.withdrawableBalance || 0) + amt;
+          user.totalDeposited = Number(user.totalDeposited || 0) + amt;
+          if (!Array.isArray(user.history)) user.history = [];
+          const h = user.history.find(x => x.id === tx.id);
+          if (h) h.status = 'Approved';
+          else user.history.unshift({ id: tx.id, date: tx.date, type: 'Deposit', detail: `${tx.method} • ${tx.trxId}`, amount: amt, status: 'Approved' });
+          saveUsers();
+          await pushUsersToFirebase();
+          renderAdminUsers();
+        }
+      } else if (status === 'Rejected') {
+        const user = usersList.find(u => u.id === tx.userId || u.contact === tx.userContact);
+        if (user && Array.isArray(user.history)) {
+          const h = user.history.find(x => x.id === tx.id);
+          if (h) h.status = 'Rejected';
+          saveUsers();
+          await pushUsersToFirebase();
+          renderAdminUsers();
+        }
+      }
+
+      try {
+        await fetch(`${FIREBASE_DB_URL}/transactions.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(depositsList)
+        });
+      } catch (e) {}
+      renderAdminDeposits();
+      showToast(`Deposit ${status}!`, status === 'Approved' ? 'success' : 'info');
+    }
+
+    function renderAdminKyc() {
+      const box = document.getElementById('admin-kyc-list');
+      if (!box) return;
+      box.innerHTML = kycList.length === 0
+        ? `<p class="text-xs text-slate-400">কোনো KYC রিকোয়েস্ট নেই।</p>`
+        : kycList.map(k => `
+          <div class="rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
+            <div>
+              <p class="text-sm font-bold text-slate-900">${escapeHtml(k.fullName || 'User')}
+                <span class="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full ${k.status === 'Approved' ? 'bg-emerald-50 text-emerald-700' : k.status === 'Rejected' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'}">${escapeHtml(k.status || 'Pending')}</span>
+              </p>
+              <p class="text-xs text-slate-500 mt-0.5">NID: <span class="font-mono font-semibold text-slate-700">${escapeHtml(k.nidNumber || '')}</span> • Contact: ${escapeHtml(k.userContact || '')}</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="reviewKyc('${k.id}', 'Approved')" class="text-xs font-bold bg-emerald-600 text-white px-3.5 py-1.5 rounded-lg">Approve</button>
+              <button type="button" onclick="reviewKyc('${k.id}', 'Rejected')" class="text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200 px-3.5 py-1.5 rounded-lg">Reject</button>
+            </div>
+          </div>
+        `).join('');
+    }
+
+    async function reviewKyc(kycId, status) {
+      const item = kycList.find(k => k.id === kycId);
+      if (!item) return;
+      item.status = status;
+      const user = usersList.find(u => u.id === item.userId || u.contact === item.userContact);
+      if (user) {
+        user.kycStatus = status === 'Approved' ? 'Verified' : 'Rejected';
+        saveUsers();
+        await pushUsersToFirebase();
+        renderAdminUsers();
+      }
+      try {
+        await fetch(`${FIREBASE_DB_URL}/kyc_requests.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(kycList)
+        });
+      } catch (e) {}
+      renderAdminKyc();
+      showToast(`KYC ${status}!`, status === 'Approved' ? 'success' : 'info');
     }
     function saveChats(list) {
       chatMessages = list;
@@ -425,6 +594,9 @@
       document.querySelectorAll('.admin-tab-btn').forEach(btn => { btn.className = 'admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200'; });
       document.getElementById('tab-btn-' + tabId).className = 'admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white';
       if (tabId === 'chat') syncChatsFromFirebase();
+      if (tabId === 'deposits') syncDepositsFromFirebase();
+      if (tabId === 'kyc') syncKycFromFirebase();
+      if (tabId === 'users') syncUsersFromFirebase();
     }
 
     function handleAssetUpload(e, key) {
@@ -482,8 +654,9 @@
         : usersList.map(u => `
           <div class="rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 bg-slate-50/40">
             <div>
-              <p class="text-sm font-bold text-slate-900">${escapeHtml(u.name)} <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${u.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${escapeHtml(u.status)}</span></p>
+              <p class="text-sm font-bold text-slate-900">${escapeHtml(u.name)} <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${u.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${escapeHtml(u.status)}</span> <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">KYC: ${escapeHtml(u.kycStatus || 'Unverified')}</span></p>
               <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(u.contact)} • Main: ৳${u.mainBalance || 0} • Comm: ৳${u.commissionBalance || 0} • Dep: ৳${u.totalDeposited || 0}</p>
+              ${Array.isArray(u.history) && u.history.length > 0 ? `<p class="text-[11px] text-slate-600 mt-1">History: ${u.history.slice(0, 3).map(h => `${escapeHtml(h.type)} ৳${h.amount} (${escapeHtml(h.status)})`).join(' | ')}</p>` : `<p class="text-[11px] text-slate-400 mt-1">History: No transactions yet</p>`}
             </div>
             <div class="flex flex-wrap gap-2">
               <button onclick="openUserBalanceEditor('${u.id}')" class="text-xs font-bold bg-blue-600 text-white px-3 py-1.5 rounded-lg">Edit Balance</button>
@@ -532,11 +705,6 @@
       pushUsersToFirebase();
       renderAdminUsers();
     }
-    function deleteUser(id) {
-      usersList = usersList.filter(x => x.id !== id);
-      saveUsers();
-      renderAdminUsers();
-    }
 
     function resetToDefaults() {
       draftConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
@@ -559,8 +727,12 @@
       syncConfigFromFirebase();
       syncChatsFromFirebase();
       syncUsersFromFirebase();
+      syncDepositsFromFirebase();
+      syncKycFromFirebase();
       setInterval(syncChatsFromFirebase, 3000);
       setInterval(syncUsersFromFirebase, 4000);
+      setInterval(syncDepositsFromFirebase, 4000);
+      setInterval(syncKycFromFirebase, 4000);
     }
 
     if (sessionStorage.getItem('nexapay_admin_ok') === '1') {
