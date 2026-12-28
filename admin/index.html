@@ -49,6 +49,7 @@
       <button onclick="switchAdminTab('rates')" id="tab-btn-rates" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">3. Commission Rates</button>
       <button onclick="switchAdminTab('users')" id="tab-btn-users" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">4. Users &amp; Balances</button>
       <button onclick="switchAdminTab('deposits')" id="tab-btn-deposits" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">Deposits</button>
+      <button onclick="switchAdminTab('transactions')" id="tab-btn-transactions" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">Transactions</button>
       <button onclick="switchAdminTab('kyc')" id="tab-btn-kyc" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">KYC</button>
       <button onclick="switchAdminTab('layout')" id="tab-btn-layout" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">5. Layout</button>
       <button onclick="switchAdminTab('chat')" id="tab-btn-chat" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">6. Live Chat</button>
@@ -144,6 +145,32 @@
         <button type="button" onclick="syncDepositsFromFirebase()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl">Refresh</button>
       </div>
       <div id="admin-deposits-list" class="space-y-3"></div>
+    </div>
+
+    <!-- TAB: ALL TRANSACTIONS HISTORY -->
+    <div id="admin-tab-transactions" class="admin-tab-panel hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">All Users Transaction History</h2>
+          <p class="text-xs text-slate-500">কোন ইউজার কতগুলো ডিপোজিট ও উইথড্র করলো তার সম্পূর্ণ হিস্ট্রি</p>
+        </div>
+        <button type="button" onclick="syncDepositsFromFirebase()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl">Refresh</button>
+      </div>
+      <div id="admin-transactions-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs"></div>
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase">
+            <tr>
+              <th class="px-4 py-2.5">User</th>
+              <th class="px-4 py-2.5">Type</th>
+              <th class="px-4 py-2.5">Method / TrxID</th>
+              <th class="px-4 py-2.5">Amount</th>
+              <th class="px-4 py-2.5">Status</th>
+            </tr>
+          </thead>
+          <tbody id="admin-transactions-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
     </div>
 
     <!-- TAB: KYC APPROVAL -->
@@ -343,7 +370,30 @@
         const data = await res.json();
         depositsList = Array.isArray(data) ? data : (data && typeof data === 'object' ? Object.values(data) : []);
         renderAdminDeposits();
+        renderAdminTransactions();
       } catch (e) {}
+    }
+
+    function renderAdminDeposits() {
+      const box = document.getElementById('admin-deposits-list');
+      if (!box) return;
+      const deps = depositsList.filter(t => t && t.type === 'Deposit');
+      box.innerHTML = deps.length === 0
+        ? `<p class="text-xs text-slate-400">কোনো ডিপোজিট রিকোয়েস্ট নেই।</p>`
+        : deps.map(tx => `
+          <div class="rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
+            <div>
+              <p class="text-sm font-bold text-slate-900">${escapeHtml(tx.userName || 'User')} — <span class="text-blue-600">৳ ${Number(tx.amount || 0).toLocaleString('en-US')}</span>
+                <span class="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full ${tx.status === 'Approved' ? 'bg-emerald-50 text-emerald-700' : tx.status === 'Rejected' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'}">${escapeHtml(tx.status || 'Pending')}</span>
+              </p>
+              <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(tx.method || '')} • TrxID: <span class="font-mono font-semibold text-slate-700">${escapeHtml(tx.trxId || '')}</span> • ${escapeHtml(tx.date || '')}</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="reviewDeposit('${tx.id}', 'Approved')" class="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-lg">Approve</button>
+              <button type="button" onclick="reviewDeposit('${tx.id}', 'Rejected')" class="text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-3.5 py-1.5 rounded-lg">Reject</button>
+            </div>
+          </div>
+        `).join('');
     }
 
     async function syncKycFromFirebase() {
@@ -356,25 +406,32 @@
       } catch (e) {}
     }
 
-    function renderAdminDeposits() {
-      const box = document.getElementById('admin-deposits-list');
-      if (!box) return;
-      const items = depositsList.filter(d => d && d.type === 'Deposit');
-      box.innerHTML = items.length === 0
-        ? `<p class="text-xs text-slate-400">কোনো ডিপোজিট রিকোয়েস্ট নেই।</p>`
-        : items.map(tx => `
-          <div class="rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
-            <div>
-              <p class="text-sm font-bold text-slate-900">${escapeHtml(tx.userName || 'User')} • <span class="text-blue-600">৳ ${Number(tx.amount || 0).toLocaleString('en-US')}</span>
-                <span class="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full ${tx.status === 'Approved' ? 'bg-emerald-50 text-emerald-700' : tx.status === 'Rejected' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'}">${escapeHtml(tx.status || 'Pending')}</span>
-              </p>
-              <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(tx.method || '')} • TrxID: <span class="font-mono font-semibold text-slate-700">${escapeHtml(tx.trxId || '')}</span> • ${escapeHtml(tx.date || '')}</p>
-            </div>
-            <div class="flex gap-2">
-              <button type="button" onclick="reviewDeposit('${tx.id}', 'Approved')" class="text-xs font-bold bg-emerald-600 text-white px-3.5 py-1.5 rounded-lg">Approve</button>
-              <button type="button" onclick="reviewDeposit('${tx.id}', 'Rejected')" class="text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200 px-3.5 py-1.5 rounded-lg">Reject</button>
-            </div>
-          </div>
+    function renderAdminTransactions() {
+      const tbody = document.getElementById('admin-transactions-tbody');
+      const summary = document.getElementById('admin-transactions-summary');
+      if (!tbody) return;
+      const deps = depositsList.filter(t => t && t.type === 'Deposit');
+      const wds = depositsList.filter(t => t && t.type === 'Withdrawal');
+      const depSum = deps.reduce((s, t) => s + Number(t.amount || 0), 0);
+      const wdSum = wds.reduce((s, t) => s + Number(t.amount || 0), 0);
+      if (summary) {
+        summary.innerHTML = `
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><p class="text-emerald-700 font-semibold">Total Deposits</p><p class="text-base font-extrabold text-emerald-900 mt-0.5">${deps.length} (৳ ${depSum.toLocaleString('en-US')})</p></div>
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-200"><p class="text-blue-700 font-semibold">Total Withdrawals</p><p class="text-base font-extrabold text-blue-900 mt-0.5">${wds.length} (৳ ${wdSum.toLocaleString('en-US')})</p></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><p class="text-slate-600 font-semibold">All Transactions</p><p class="text-base font-extrabold text-slate-900 mt-0.5">${depositsList.length}</p></div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><p class="text-amber-700 font-semibold">Pending</p><p class="text-base font-extrabold text-amber-900 mt-0.5">${depositsList.filter(t => t && t.status === 'Pending').length}</p></div>
+        `;
+      }
+      tbody.innerHTML = depositsList.length === 0
+        ? `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">এখনো কোনো ট্রানজ্যাকশন হিস্ট্রি নেই।</td></tr>`
+        : depositsList.map(tx => `
+          <tr>
+            <td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(tx.userName || 'User')}<p class="text-[10px] text-slate-400">${escapeHtml(tx.userContact || '')}</p></td>
+            <td class="px-4 py-3 font-bold ${tx.type === 'Deposit' ? 'text-emerald-600' : 'text-blue-600'}">${escapeHtml(tx.type || '')}</td>
+            <td class="px-4 py-3 text-slate-600">${escapeHtml(tx.method || '')}<p class="text-[10px] font-mono text-slate-400">${escapeHtml(tx.trxId || '')} • ${escapeHtml(tx.date || '')}</p></td>
+            <td class="px-4 py-3 font-bold text-slate-900">৳ ${Number(tx.amount || 0).toLocaleString('en-US')}</td>
+            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full font-bold text-[10px] ${tx.status === 'Approved' ? 'bg-emerald-50 text-emerald-700' : tx.status === 'Rejected' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'}">${escapeHtml(tx.status || 'Pending')}</span></td>
+          </tr>
         `).join('');
     }
 
@@ -594,7 +651,7 @@
       document.querySelectorAll('.admin-tab-btn').forEach(btn => { btn.className = 'admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200'; });
       document.getElementById('tab-btn-' + tabId).className = 'admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white';
       if (tabId === 'chat') syncChatsFromFirebase();
-      if (tabId === 'deposits') syncDepositsFromFirebase();
+      if (tabId === 'deposits' || tabId === 'transactions') syncDepositsFromFirebase();
       if (tabId === 'kyc') syncKycFromFirebase();
       if (tabId === 'users') syncUsersFromFirebase();
     }
