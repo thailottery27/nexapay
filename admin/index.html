@@ -199,10 +199,12 @@
           <p class="text-xs text-slate-500">ইউজারদের মেসেজ দেখুন এবং এখান থেকেই রিপ্লাই দিন (Firebase Realtime)</p>
         </div>
         <button type="button" onclick="syncChatsFromFirebase()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl">Refresh</button>
+        <button type="button" onclick="clearAllChats()" class="text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 px-3 py-1.5 rounded-xl">Clear Old Chats</button>
       </div>
       <div id="admin-chat-messages" class="max-h-96 overflow-y-auto space-y-2.5 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs"></div>
       <form onsubmit="sendAdminReply(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
         <input id="admin-reply-target" type="text" placeholder="User (e.g. All)" class="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
+        <input id="admin-reply-target-id" type="hidden" value="All" />
         <input id="admin-reply-input" type="text" required placeholder="রিপ্লাই লিখুন..." class="sm:col-span-2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
         <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Send Reply</button>
       </form>
@@ -595,8 +597,8 @@
         const res = await fetch(`${FIREBASE_DB_URL}/live_chat.json?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
-        if (Array.isArray(data)) saveChats(data);
-        else if (data && typeof data === 'object') saveChats(Object.values(data));
+        const list = Array.isArray(data) ? data : (data && typeof data === 'object' ? Object.values(data) : []);
+        saveChats(list);
         renderAdminChats();
       } catch (e) {}
     }
@@ -605,33 +607,39 @@
       const box = document.getElementById('admin-chat-messages');
       if (!box) return;
       box.innerHTML = chatMessages.length === 0
-        ? `<p class="text-slate-400 text-center py-6">কোনো ইউজার মেসেজ নেই।</p>`
+        ? `<p class="text-xs text-slate-400 text-center py-6">কোনো লাইভ চ্যাট মেসেজ নেই।</p>`
         : chatMessages.map(m => `
-          <div class="rounded-xl p-3 border ${m.sender === 'admin' ? 'bg-emerald-50 border-emerald-200 ml-8' : 'bg-white border-slate-200 mr-8'}">
-            <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
-              <span class="font-bold text-slate-700">${escapeHtml(m.sender === 'admin' ? 'Admin Reply' : (m.userName || 'User'))}</span>
-              <span>${escapeHtml(m.time || '')}</span>
+          <div class="rounded-xl p-3 border ${m.sender === 'admin' ? 'bg-emerald-50 border-emerald-200 ml-6' : 'bg-white border-slate-200 mr-6'}">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <p class="font-bold text-[11px] ${m.sender === 'admin' ? 'text-emerald-700' : 'text-blue-700'}">
+                ${escapeHtml(m.sender === 'admin' ? `Admin → ${m.targetUserName || 'User'}` : (m.userName || 'User'))}
+                <span class="font-normal text-slate-400 ml-1">• ${escapeHtml(m.time || '')}</span>
+              </p>
+              ${m.sender === 'user' ? `<button type="button" onclick="selectChatReplyTarget('${escapeHtml(m.userId || '')}', '${escapeHtml(m.userName || 'User')}')" class="text-[10px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-600 px-2 py-0.5 rounded-lg">Reply</button>` : ''}
             </div>
-            <p class="text-slate-800">${escapeHtml(m.text)}</p>
+            <p class="text-slate-700">${escapeHtml(m.text || '')}</p>
           </div>
         `).join('');
       box.scrollTop = box.scrollHeight;
     }
 
-    async function sendAdminReply(e) {
-      e.preventDefault();
-      const target = document.getElementById('admin-reply-target').value.trim() || 'All';
-      const text = document.getElementById('admin-reply-input').value.trim();
+    async function sendAdminReply(event) {
+      event.preventDefault();
+      const input = document.getElementById('admin-reply-input');
+      const targetName = document.getElementById('admin-reply-target')?.value.trim() || 'User';
+      const targetUserId = document.getElementById('admin-reply-target-id')?.value.trim() || 'All';
+      const text = input?.value.trim();
       if (!text) return;
       const list = [...chatMessages, {
         id: 'c_' + Date.now(),
         sender: 'admin',
-        target,
+        targetUserId,
+        targetUserName: targetName,
         text,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       }];
       saveChats(list);
-      e.target.reset();
+      input.value = '';
       renderAdminChats();
       try {
         await fetch(`${FIREBASE_DB_URL}/live_chat.json`, {
@@ -640,8 +648,31 @@
           body: JSON.stringify(list)
         });
         showToast('রিপ্লাই পাঠানো হয়েছে!', 'success');
-      } catch (err) {
-        showToast('রিপ্লাই পাঠাতে সমস্যা হয়েছে: ' + err.message);
+      } catch (e) {
+        showToast('রিপ্লাই পাঠাতে সমস্যা হয়েছে।');
+      }
+    }
+
+    function selectChatReplyTarget(userId, userName) {
+      const targetEl = document.getElementById('admin-reply-target');
+      const targetIdEl = document.getElementById('admin-reply-target-id');
+      if (targetEl) targetEl.value = userName || 'User';
+      if (targetIdEl) targetIdEl.value = userId || '';
+      document.getElementById('admin-reply-input')?.focus();
+    }
+
+    async function clearAllChats() {
+      saveChats([]);
+      renderAdminChats();
+      try {
+        await fetch(`${FIREBASE_DB_URL}/live_chat.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify([])
+        });
+        showToast('সব পুরোনো চ্যাট ডিলিট হয়েছে!', 'success');
+      } catch (e) {
+        showToast('চ্যাট ডিলিট করতে সমস্যা হয়েছে।');
       }
     }
 
