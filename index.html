@@ -556,6 +556,7 @@
     const USERS_KEY = 'nexapay_final_preview_users_v1';
     const SESSION_KEY = 'nexapay_active_session_v1';
     const CHAT_KEY = 'nexapay_live_chat_v1';
+    const GUEST_CHAT_ID_KEY = 'nexapay_guest_chat_id_v1';
 
     const DEFAULT_CONFIG = {
       brandName: 'NexaPay',
@@ -587,12 +588,11 @@
       rateNagadPersonal: '2.5%',
       rateNagadAgent: '3.5%',
       commissionPerApproval: 50,
-      disclaimerText: 'Preview only — no live payment or account processing is connected.',
       visibility: { heroWallet: true, statsGrid: true, quickActions: true, promoLinks: true, commRates: true, liveActivity: true, liveChatBtn: true }
     };
 
     const DEFAULT_USERS = [
-      { id: 'u_demo_1', name: 'Demo User', contact: '01700-000000', password: 'demo', status: 'Active', mainBalance: 0, withdrawableBalance: 0, commissionBalance: 0, totalDeposited: 0, gateways: [], history: [] }
+      { id: 'u_demo_1', name: 'Demo User', contact: '01711-223344', password: 'demo', status: 'Active', mainBalance: 0, withdrawableBalance: 0, commissionBalance: 0, totalDeposited: 0, gateways: [], history: [] }
     ];
 
     const NAV_ITEMS = [
@@ -606,130 +606,16 @@
       { id: 'contact', label: 'Contact Us', icon: 'message-circle' }
     ];
 
-    let appConfig = loadConfig();
-    let usersList = loadUsers();
-    let activeUserId = usersList[0]?.id || 'u_demo_1';
-    let isLoggedIn = false;
-    let selectedDepositMethod = 'bkash';
-    let authMode = 'signup';
-    let currentView = 'dashboard';
-    let sidebarOpenDesktop = true;
-    let currentLang = localStorage.getItem('nexapay_lang_v1') || 'zh';
-
     const I18N = {
-      zh: {
-        mainMenu: '主菜单',
-        nav: { dashboard: '首页', deposit: '充值', withdraw: '提现', gateway: '收款通道', kyc: '实名认证', history: '交易记录', account: '我的账户', contact: '联系我们' },
-        dashTitle: '控制台',
-        dashSubtitle: '欢迎使用您的 NexaPay 账户',
-        accountOverview: '账户总览',
-        mainWallet: '主钱包',
-        availableBalance: '可用余额',
-        deposit: '充值',
-        withdraw: '提现',
-        commWallet: '佣金钱包',
-        minDeposit: '最低充值',
-        addMoney: '立即充值',
-        cashOut: '快速提现',
-        gateway: '收款通道',
-        manageAccounts: '管理收款账户',
-        history: '交易记录',
-        transactions: '查看明细',
-        workWebsite: '工作网站',
-        workSite1: '工作站点 1',
-        workSite2: '工作站点 2',
-        ratesHeading: '通道佣金比例',
-        ratesFooter: '佣金将实时发放至独立的佣金钱包。',
-        activityHeading: '实时充值与提现动态',
-        liveActivityLabel: '实时动态',
-        contactUs: '联系我们',
-        tgSupport: 'Telegram 官方客服',
-        waSupport: 'WhatsApp 官方客服',
-        liveChat: '在线客服',
-        authBtn: '登录 / 注册',
-        toggleLabel: 'EN'
-      },
       en: {
-        mainMenu: 'MAIN MENU',
-        nav: { dashboard: 'Dashboard', deposit: 'Deposit', withdraw: 'Withdraw', gateway: 'Gateway', kyc: 'KYC', history: 'History', account: 'My Account', contact: 'Contact Us' },
-        dashTitle: 'Dashboard',
-        dashSubtitle: 'Welcome to your NexaPay account',
-        accountOverview: 'Account Overview',
-        mainWallet: 'MAIN WALLET',
-        availableBalance: 'Available balance',
-        deposit: 'Deposit',
-        withdraw: 'Withdraw',
-        commWallet: 'COMMISSION WALLET',
-        minDeposit: 'MINIMUM DEPOSIT',
-        addMoney: 'Add money',
-        cashOut: 'Cash out',
-        gateway: 'Gateway',
-        manageAccounts: 'Manage accounts',
-        history: 'History',
-        transactions: 'Transactions',
-        workWebsite: 'Work Website',
-        workSite1: 'WORK SITE 1',
-        workSite2: 'WORK SITE 2',
-        ratesHeading: 'Gateway Commission Rates',
-        ratesFooter: 'Commission credited to separate Commission Wallet.',
-        activityHeading: 'Live Deposit & Withdrawal Activity',
-        liveActivityLabel: 'Live Activity',
-        contactUs: 'Contact Us',
-        tgSupport: 'Official Telegram Support',
-        waSupport: 'Official WhatsApp Support',
-        liveChat: 'Live Chat',
-        authBtn: 'Login / Sign Up',
-        toggleLabel: '中文'
+        liveActivityLabel: 'Live simulated activity',
+        nav: { dashboard: 'Dashboard', deposit: 'Deposit', withdraw: 'Withdraw', gateway: 'Gateway', kyc: 'KYC', history: 'History', account: 'My Account', contact: 'Contact Us' }
+      },
+      zh: {
+        liveActivityLabel: '实时模拟动态',
+        nav: { dashboard: '首页', deposit: '充值', withdraw: '提现', gateway: '收款通道', kyc: '实名认证', history: '交易记录', account: '我的账户', contact: '联系我们' }
       }
     };
-
-    function t(key) {
-      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
-    }
-
-    function toggleLanguage() {
-      currentLang = currentLang === 'zh' ? 'en' : 'zh';
-      try { localStorage.setItem('nexapay_lang_v1', currentLang); } catch (e) {}
-      applyLanguage();
-      renderSidebar();
-      renderLiveActivity();
-    }
-
-    function applyLanguage() {
-      const btn = document.getElementById('lang-toggle-btn');
-      if (btn) btn.textContent = t('toggleLabel');
-      setText('dash-title', currentLang === 'zh' ? t('dashTitle') : (appConfig.dashTitle || t('dashTitle')));
-      setText('dash-subtitle', t('dashSubtitle'));
-      setText('dash-overview-badge', t('accountOverview'));
-      setText('wallet-label', t('mainWallet'));
-      setText('wallet-subtitle', t('availableBalance'));
-      setText('wallet-deposit-btn', t('deposit'));
-      setText('wallet-withdraw-btn', t('withdraw'));
-      setText('comm-wallet-label', t('commWallet'));
-      setText('min-deposit-label', t('minDeposit'));
-      setText('qa-1-title', t('deposit'));
-      setText('qa-1-sub', t('addMoney'));
-      setText('qa-2-title', t('withdraw'));
-      setText('qa-2-sub', t('cashOut'));
-      setText('qa-3-title', t('gateway'));
-      setText('qa-3-sub', t('manageAccounts'));
-      setText('qa-4-title', t('history'));
-      setText('qa-4-sub', t('transactions'));
-      setText('promo-heading', t('workWebsite'));
-      setText('promo-1-label', t('workSite1'));
-      setText('promo-2-label', t('workSite2'));
-      setText('rates-heading', t('ratesHeading'));
-      setText('rates-footer-note', t('ratesFooter'));
-      setText('activity-heading', t('activityHeading'));
-      setText('live-chat-btn-text', t('liveChat'));
-      if (!isLoggedIn) setText('header-auth-btn', t('authBtn'));
-    }
-    let chatMessages = loadChatMessages();
-    let liveActivityFeed = [
-      { phone: '017••••42', type: 'Deposit', amount: 2500 },
-      { phone: '018••••91', type: 'Withdrawal', amount: 4000 },
-      { phone: '019••••15', type: 'Deposit', amount: 5000 }
-    ];
 
     function loadConfig() {
       try {
@@ -750,177 +636,71 @@
       return JSON.parse(JSON.stringify(DEFAULT_USERS));
     }
     function saveUsers() { try { localStorage.setItem(USERS_KEY, JSON.stringify(usersList)); } catch (e) {} }
-    async function pushUsersToFirebase() {
-      try {
-        await fetch(`${FIREBASE_DB_URL}/users.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(usersList)
-        });
-      } catch (e) {}
-    }
-    async function syncUsersFromFirebase() {
-      try {
-        const res = await fetch(`${FIREBASE_DB_URL}/users.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        const remoteUsers = Array.isArray(data) ? data : (data && typeof data === 'object' ? Object.values(data) : null);
-        if (remoteUsers && remoteUsers.length > 0) {
-          usersList = remoteUsers;
-          saveUsers();
-          applyConfigToUI();
-          renderGatewayView();
-          renderUserHistory();
-        }
-      } catch (e) {}
-    }
 
     function loadChatMessages() {
-      try { const s = JSON.parse(localStorage.getItem(CHAT_KEY) || 'null'); return Array.isArray(s) ? s : []; } catch (e) { return []; }
+      try {
+        const saved = JSON.parse(localStorage.getItem(CHAT_KEY) || 'null');
+        return Array.isArray(saved) ? saved : [];
+      } catch (e) {}
+      return [];
     }
     function saveChatMessages(list) {
-      chatMessages = list;
-      try { localStorage.setItem(CHAT_KEY, JSON.stringify(list)); } catch (e) {}
+      chatMessages = Array.isArray(list) ? list : [];
+      try { localStorage.setItem(CHAT_KEY, JSON.stringify(chatMessages)); } catch (e) {}
     }
+
+    let appConfig = loadConfig();
+    let usersList = loadUsers();
+    let chatMessages = loadChatMessages();
+    let activeUserId = usersList[0]?.id || 'u_demo_1';
+    let isLoggedIn = false;
+    let selectedDepositMethod = 'bkash';
+    let authMode = 'signup';
+    let currentView = 'dashboard';
+    let currentLang = 'en';
+    let sidebarOpenDesktop = true;
+    let liveActivityFeed = [
+      { phone: '015••••62', type: 'Withdrawal', amount: 17500 },
+      { phone: '015••••66', type: 'Deposit', amount: 18500 },
+      { phone: '018••••43', type: 'Deposit', amount: 17000 },
+      { phone: '016••••10', type: 'Withdrawal', amount: 4000 }
+    ];
 
     function restoreSession() {
       try {
-        const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-        if (saved && saved.userId && saved.loggedIn) {
-          const found = usersList.find(u => u.id === saved.userId);
-          if (found) { activeUserId = found.id; isLoggedIn = true; }
+        const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+        if (s && s.isLoggedIn) {
+          isLoggedIn = true;
+          if (s.activeUserId) activeUserId = s.activeUserId;
         }
       } catch (e) {}
     }
-    function persistSession() { try { localStorage.setItem(SESSION_KEY, JSON.stringify({ userId: activeUserId, loggedIn: isLoggedIn })); } catch (e) {} }
+    function persistSession() {
+      try {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ isLoggedIn, activeUserId }));
+      } catch (e) {}
+    }
+
     function getActiveUser() { return usersList.find(u => u.id === activeUserId) || usersList[0] || null; }
     function formatBDT(amount) { return '৳ ' + Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function setText(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
     function setDisplay(id, show, displayType = 'block') { const el = document.getElementById(id); if (el) el.style.display = show ? displayType : 'none'; }
     function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    function t(key) { return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key; }
 
-    // -------- FIREBASE REALTIME SYNC --------
-    async function syncConfigFromFirebase() {
-      try {
-        const res = await fetch(`${FIREBASE_DB_URL}/site_settings.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data && typeof data === 'object') {
-          appConfig = {
-            ...DEFAULT_CONFIG,
-            ...appConfig,
-            ...data,
-            visibility: { ...DEFAULT_CONFIG.visibility, ...(appConfig.visibility || {}), ...(data.visibility || {}) }
-          };
-          saveConfig();
-          applyConfigToUI();
-        }
-      } catch (e) {}
+    function applyLanguage() {
+      setText('lang-toggle-btn', currentLang === 'en' ? '中文' : 'EN');
+      renderSidebar();
+      renderLiveActivity();
+    }
+    function toggleLanguage() {
+      currentLang = currentLang === 'en' ? 'zh' : 'en';
+      applyLanguage();
     }
 
-    async function syncChatsFromFirebase() {
-      try {
-        const res = await fetch(`${FIREBASE_DB_URL}/live_chat.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (Array.isArray(data)) {
-          saveChatMessages(data);
-          renderUserChatMessages();
-        } else if (data && typeof data === 'object') {
-          saveChatMessages(Object.values(data));
-          renderUserChatMessages();
-        }
-      } catch (e) {}
-    }
-
-    async function pushChatsToFirebase(list) {
-      try {
-        await fetch(`${FIREBASE_DB_URL}/live_chat.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(list)
-        });
-      } catch (e) {}
-    }
-
-    function applyConfigToUI() {
-      document.documentElement.style.setProperty('--primary-color', appConfig.primaryColor || '#2563eb');
-      const brandEl = document.getElementById('header-brand-text');
-      if (brandEl) {
-        const name = appConfig.brandName || 'NexaPay';
-        const splitAt = Math.ceil(name.length / 2);
-        brandEl.innerHTML = name.length > 3
-          ? `<span class="text-[#0f172a]">${escapeHtml(name.slice(0, splitAt))}</span><span class="text-[#10b981]">${escapeHtml(name.slice(splitAt))}</span>`
-          : escapeHtml(name);
-      }
-
-      const logoContainer = document.getElementById('header-logo-container');
-      if (logoContainer) {
-        logoContainer.innerHTML = appConfig.logoBase64
-          ? `<img src="${appConfig.logoBase64}" alt="Logo" class="w-7 h-7 rounded-lg object-contain" />`
-          : `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><path d="M16 3L29 16L16 29L3 16L16 3Z" fill="#0f294a"/><path d="M16 8L24 16L16 24L8 16L16 8Z" fill="#38bdf8" fill-opacity="0.3"/><path d="M11 16L15 20L21 12" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-      }
-
-      const bkashBox = document.getElementById('dep-bkash-logo-box');
-      if (bkashBox) bkashBox.innerHTML = appConfig.bkashLogoBase64 ? `<img src="${appConfig.bkashLogoBase64}" class="w-full h-full object-cover" />` : `<span class="text-sm font-extrabold text-pink-600">bKash</span>`;
-      const nagadBox = document.getElementById('dep-nagad-logo-box');
-      if (nagadBox) nagadBox.innerHTML = appConfig.nagadLogoBase64 ? `<img src="${appConfig.nagadLogoBase64}" class="w-full h-full object-cover" />` : `<span class="text-sm font-extrabold text-orange-600">Nagad</span>`;
-
-      const p1Box = document.getElementById('promo-1-logo-box');
-      if (p1Box && appConfig.promo1LogoBase64) p1Box.innerHTML = `<img src="${appConfig.promo1LogoBase64}" class="w-full h-full object-cover" />`;
-      const p2Box = document.getElementById('promo-2-logo-box');
-      if (p2Box && appConfig.promo2LogoBase64) p2Box.innerHTML = `<img src="${appConfig.promo2LogoBase64}" class="w-full h-full object-cover" />`;
-
-      const p1Link = document.getElementById('promo-1-link');
-      if (p1Link) p1Link.href = appConfig.promo1Url || '#promo1';
-      const p2Link = document.getElementById('promo-2-link');
-      if (p2Link) p2Link.href = appConfig.promo2Url || '#promo2';
-
-      setText('header-auth-btn', isLoggedIn ? (getActiveUser()?.name || 'Account') : appConfig.authBtnText);
-      setText('live-chat-btn-text', appConfig.liveChatText);
-      setText('dash-title', appConfig.dashTitle);
-      setText('dash-subtitle', appConfig.dashSubtitle);
-      setText('min-deposit-value', '৳ ' + Number(appConfig.minDepositAmount || 2000).toLocaleString('en-US'));
-      setText('dep-min-hint', '৳ ' + Number(appConfig.minDepositAmount || 2000).toLocaleString('en-US'));
-      setText('promo-1-title', appConfig.promo1Title);
-      setText('promo-2-title', appConfig.promo2Title);
-      setText('rate-bkash-personal', appConfig.rateBkashPersonal);
-      setText('rate-bkash-agent', appConfig.rateBkashAgent);
-      setText('rate-nagad-personal', appConfig.rateNagadPersonal);
-      setText('rate-nagad-agent', appConfig.rateNagadAgent);
-      setText('activity-badge', appConfig.activityBadge || 'LIVE');
-      setText('activity-footer-note', appConfig.activityFooterNote || 'Simulated sample activity, not actual transactions.');
-
-      const tgLink = document.getElementById('contact-telegram-link');
-      if (tgLink) tgLink.href = appConfig.telegramUrl || '#telegram';
-      const waLink = document.getElementById('contact-whatsapp-link');
-      if (waLink) waLink.href = appConfig.whatsappUrl || '#whatsapp';
-
-      const tgLogo = document.getElementById('contact-telegram-logo');
-      if (tgLogo && appConfig.telegramLogoBase64) tgLogo.innerHTML = `<img src="${appConfig.telegramLogoBase64}" class="w-full h-full object-cover" />`;
-      const waLogo = document.getElementById('contact-whatsapp-logo');
-      if (waLogo && appConfig.whatsappLogoBase64) waLogo.innerHTML = `<img src="${appConfig.whatsappLogoBase64}" class="w-full h-full object-cover" />`;
-
-      const v = appConfig.visibility || {};
-      setDisplay('section-hero-wallet', v.heroWallet !== false);
-      setDisplay('section-stats-grid', v.statsGrid !== false, 'grid');
-      setDisplay('section-quick-actions', v.quickActions !== false, 'grid');
-      setDisplay('section-promo-links', v.promoLinks !== false);
-      setDisplay('section-comm-rates', v.commRates !== false);
-      setDisplay('section-live-activity', v.liveActivity !== false);
-      setDisplay('floating-live-chat', v.liveChatBtn !== false, 'flex');
-
-      const user = getActiveUser();
-      if (user) {
-        setText('wallet-balance', formatBDT(user.mainBalance));
-        setText('comm-wallet-balance', formatBDT(user.commissionBalance));
-        setText('withdraw-available-balance', formatBDT(user.withdrawableBalance));
-        setText('account-user-name', user.name);
-        setText('account-user-contact', user.contact);
-      }
-
-      selectDepositMethod(selectedDepositMethod);
-      renderGatewayView();
+    function handleHeaderAuthClick() {
+      if (isLoggedIn) switchView('account');
+      else openAuthModal();
     }
 
     function selectDepositMethod(method) {
@@ -935,11 +715,146 @@
       setText('dep-selected-number', selectedDepositMethod === 'bkash' ? appConfig.bkashDepositNumber : appConfig.nagadDepositNumber);
     }
 
-    function handleHeaderAuthClick() {
+    function applyConfigToUI() {
+      document.documentElement.style.setProperty('--primary-color', appConfig.primaryColor || '#2563eb');
+      const brandEl = document.getElementById('header-brand-text');
+      if (brandEl) {
+        const name = appConfig.brandName || 'NexaPay';
+        const splitAt = Math.ceil(name.length / 2);
+        brandEl.innerHTML = name.length > 3
+          ? `<span class="text-[#0f172a]">${escapeHtml(name.slice(0, splitAt))}</span><span class="text-[#10b981]">${escapeHtml(name.slice(splitAt))}</span>`
+          : escapeHtml(name);
+      }
+
+      const logoContainer = document.getElementById('header-logo-container');
+      if (logoContainer && appConfig.logoBase64) {
+        logoContainer.innerHTML = `<img src="${appConfig.logoBase64}" alt="Logo" class="w-7 h-7 rounded-lg object-contain" />`;
+      }
+
+      const bkashBox = document.getElementById('dep-bkash-logo-box');
+      if (bkashBox) bkashBox.innerHTML = appConfig.bkashLogoBase64 ? `<img src="${appConfig.bkashLogoBase64}" class="w-full h-full object-cover" />` : `<span class="text-sm font-extrabold text-pink-600">bKash</span>`;
+      const nagadBox = document.getElementById('dep-nagad-logo-box');
+      if (nagadBox) nagadBox.innerHTML = appConfig.nagadLogoBase64 ? `<img src="${appConfig.nagadLogoBase64}" class="w-full h-full object-cover" />` : `<span class="text-sm font-extrabold text-orange-600">Nagad</span>`;
+
+      setText('header-auth-btn', isLoggedIn ? (getActiveUser()?.name || 'Account') : (appConfig.authBtnText || 'Login / Sign Up'));
+      setText('live-chat-btn-text', appConfig.liveChatText || 'Live Chat');
+      setText('dash-title', appConfig.dashTitle || 'Dashboard');
+      setText('dash-subtitle', appConfig.dashSubtitle || 'Welcome to your NexaPay account');
+      setText('min-deposit-value', '৳ ' + Number(appConfig.minDepositAmount || 2000).toLocaleString('en-US'));
+      setText('dep-min-hint', '৳ ' + Number(appConfig.minDepositAmount || 2000).toLocaleString('en-US'));
+      setText('promo-1-title', appConfig.promo1Title || 'Website One');
+      setText('promo-2-title', appConfig.promo2Title || 'Website Two');
+      const p1 = document.getElementById('promo-1-link');
+      if (p1 && appConfig.promo1Url) p1.href = appConfig.promo1Url;
+      const p2 = document.getElementById('promo-2-link');
+      if (p2 && appConfig.promo2Url) p2.href = appConfig.promo2Url;
+
+      setText('rate-bkash-personal', appConfig.rateBkashPersonal || '2.5%');
+      setText('rate-bkash-agent', appConfig.rateBkashAgent || '3.5%');
+      setText('rate-nagad-personal', appConfig.rateNagadPersonal || '2.5%');
+      setText('rate-nagad-agent', appConfig.rateNagadAgent || '3.5%');
+      setText('activity-badge', appConfig.activityBadge || 'LIVE');
+      setText('activity-footer-note', appConfig.activityFooterNote || 'Simulated sample activity, not actual transactions.');
+
+      const tgLink = document.getElementById('contact-telegram-link');
+      if (tgLink && appConfig.telegramUrl) tgLink.href = appConfig.telegramUrl;
+      const waLink = document.getElementById('contact-whatsapp-link');
+      if (waLink && appConfig.whatsappUrl) waLink.href = appConfig.whatsappUrl;
+
+      const user = getActiveUser();
+      if (user) {
+        setText('wallet-balance', formatBDT(user.mainBalance));
+        setText('comm-wallet-balance', formatBDT(user.commissionBalance));
+        setText('withdraw-available-balance', formatBDT(user.withdrawableBalance));
+        setText('account-user-name', user.name);
+        setText('account-user-contact', user.contact);
+      }
+
+      const v = appConfig.visibility || {};
+      setDisplay('section-hero-wallet', v.heroWallet !== false);
+      setDisplay('section-stats-grid', v.statsGrid !== false, 'grid');
+      setDisplay('section-quick-actions', v.quickActions !== false, 'grid');
+      setDisplay('section-promo-links', v.promoLinks !== false);
+      setDisplay('section-comm-rates', v.commRates !== false);
+      setDisplay('section-live-activity', v.liveActivity !== false);
+      setDisplay('floating-live-chat', v.liveChatBtn !== false, 'flex');
+
+      selectDepositMethod(selectedDepositMethod);
+      renderGatewayView();
+    }
+
+    async function syncConfigFromFirebase() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/site_settings.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && typeof data === 'object') {
+          appConfig = { ...DEFAULT_CONFIG, ...data, visibility: { ...DEFAULT_CONFIG.visibility, ...(data.visibility || {}) } };
+          saveConfig();
+          applyConfigToUI();
+        }
+      } catch (e) {}
+    }
+
+    async function pushChatsToFirebase(list) {
+      try {
+        await fetch(`${FIREBASE_DB_URL}/live_chat.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(list)
+        });
+      } catch (e) {}
+    }
+
+    async function syncChatsFromFirebase() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/live_chat.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : (data && typeof data === 'object' ? Object.values(data) : []);
+        saveChatMessages(list);
+        renderUserChatMessages();
+      } catch (e) {}
+    }
+
+    async function pushUsersToFirebase() {
+      try {
+        await fetch(`${FIREBASE_DB_URL}/users.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(usersList)
+        });
+      } catch (e) {}
+    }
+
+    async function syncUsersFromFirebase() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/users.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : (data && typeof data === 'object' ? Object.values(data) : []);
+        if (list.length > 0) {
+          usersList = list;
+          saveUsers();
+          applyConfigToUI();
+        }
+      } catch (e) {}
+    }
+
+    function getCurrentChatUserId() {
       if (isLoggedIn) {
-        switchView('account');
-      } else {
-        openAuthModal();
+        const u = getActiveUser();
+        if (u && u.id) return u.id;
+      }
+      try {
+        let gid = localStorage.getItem(GUEST_CHAT_ID_KEY);
+        if (!gid) {
+          gid = 'guest_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+          localStorage.setItem(GUEST_CHAT_ID_KEY, gid);
+        }
+        return gid;
+      } catch (e) {
+        return 'guest_default';
       }
     }
 
@@ -964,8 +879,19 @@
     function renderUserChatMessages() {
       const box = document.getElementById('chat-messages');
       if (!box) return;
+      const myChatId = getCurrentChatUserId();
+      const myMessages = chatMessages.filter(m => {
+        if (!m) return false;
+        if (m.sender === 'user') {
+          return m.userId === myChatId;
+        }
+        if (m.sender === 'admin') {
+          return m.targetUserId === myChatId || m.targetUserId === 'All' || m.target === 'All';
+        }
+        return false;
+      });
       const welcome = `<div class="bg-white border border-slate-200 rounded-xl p-2.5 max-w-[85%] text-slate-700">Hello! Welcome to NexaPay support. How can we assist you today?</div>`;
-      const itemsHtml = chatMessages.map(m => `
+      const itemsHtml = myMessages.map(m => `
         <div class="rounded-xl p-2.5 max-w-[88%] ${m.sender === 'admin' ? 'bg-emerald-50 border border-emerald-200 text-slate-800' : 'bg-blue-600 text-white ml-auto'}">
           <p class="text-[10px] opacity-75 mb-0.5">${escapeHtml(m.sender === 'admin' ? 'Support Admin' : (m.userName || 'You'))} • ${escapeHtml(m.time || '')}</p>
           <p>${escapeHtml(m.text)}</p>
@@ -981,9 +907,11 @@
       const text = input?.value.trim();
       if (!text) return;
       const user = getActiveUser();
+      const myChatId = getCurrentChatUserId();
       const list = [...chatMessages, {
         id: 'c_' + Date.now(),
         sender: 'user',
+        userId: myChatId,
         userName: isLoggedIn ? (user?.name || 'User') : 'Guest User',
         text,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
