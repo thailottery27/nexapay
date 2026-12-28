@@ -886,7 +886,8 @@
           return m.userId === myChatId;
         }
         if (m.sender === 'admin') {
-          return m.targetUserId === myChatId || m.targetUserId === 'All' || m.target === 'All';
+          // Strict per-user filter: only show replies sent directly to this user's ID
+          return m.targetUserId === myChatId;
         }
         return false;
       });
