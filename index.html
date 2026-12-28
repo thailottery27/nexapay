@@ -270,6 +270,204 @@
         </div>
       </section>
 
+      <!-- 2. DEPOSIT VIEW -->
+      <section id="view-deposit" class="view-section hidden space-y-5">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">Deposit Money</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Select a payment method, copy the number, and submit your Transaction ID</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-card max-w-xl space-y-5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-2.5">Select Payment Method</label>
+            <div class="grid grid-cols-2 gap-3 sm:gap-4">
+              <button type="button" id="dep-card-bkash" onclick="selectDepositMethod('bkash')" class="dep-method-card relative rounded-2xl border-2 border-blue-600 bg-blue-50/40 p-4 flex flex-col items-center text-center gap-2.5 transition">
+                <div id="dep-bkash-logo-box" class="w-16 h-16 aspect-square rounded-xl border border-pink-200 bg-pink-50 flex items-center justify-center overflow-hidden shadow-xs">
+                  <span class="text-sm font-extrabold text-pink-600">bKash</span>
+                </div>
+                <div>
+                  <p class="text-sm font-bold text-slate-900">bKash Personal</p>
+                  <p class="text-[11px] text-slate-500">Tap to view number</p>
+                </div>
+              </button>
+              <button type="button" id="dep-card-nagad" onclick="selectDepositMethod('nagad')" class="dep-method-card relative rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 p-4 flex flex-col items-center text-center gap-2.5 transition">
+                <div id="dep-nagad-logo-box" class="w-16 h-16 aspect-square rounded-xl border border-orange-200 bg-orange-50 flex items-center justify-center overflow-hidden shadow-xs">
+                  <span class="text-sm font-extrabold text-orange-600">Nagad</span>
+                </div>
+                <div>
+                  <p class="text-sm font-bold text-slate-900">Nagad Personal</p>
+                  <p class="text-[11px] text-slate-500">Tap to view number</p>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div id="dep-number-reveal" class="rounded-2xl border border-slate-200 bg-slate-50 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p id="dep-selected-label" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">bKash Personal Number</p>
+              <p id="dep-selected-number" class="text-lg font-extrabold tracking-wide text-slate-900 mt-0.5 font-mono">01700-000000</p>
+            </div>
+            <button type="button" id="dep-copy-btn" onclick="copyDepositNumber()" class="inline-flex items-center gap-1.5 bg-white hover:bg-blue-50 text-blue-600 border border-blue-200 text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs transition active:scale-95">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span id="dep-copy-text">Copy</span>
+            </button>
+          </div>
+
+          <div class="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 flex items-start gap-3">
+            <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="info" class="w-4 h-4"></i>
+            </div>
+            <div class="text-xs text-blue-900 leading-relaxed space-y-1">
+              <p class="font-bold">ডিপোজিট নির্দেশনা:</p>
+              <p>উপরের নাম্বারে <strong>৳ ২,০০০ টাকা সেন্ড মানি</strong> করার পর নিচে আপনার <strong>ট্রানজ্যাকশন আইডি (TrxID)</strong> দিয়ে সাবমিট করুন। সাবমিট করার পর <strong>১ মিনিটের মতো অপেক্ষা করুন</strong>, এপ্রুভ হয়ে যাবে। এরপর <strong>Gateway</strong> মেনু থেকে আপনার নাম্বার অ্যাড করে কমিশন ইনকাম শুরু করুন।</p>
+            </div>
+          </div>
+
+          <form onsubmit="handleDepositSubmit(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Amount (BDT)</label>
+              <input id="dep-amount-input" type="number" min="1" placeholder="Minimum 2,000" required class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+              <p class="text-[11px] text-slate-400 mt-1">Minimum deposit: <span id="dep-min-hint" class="font-semibold text-slate-600">৳ 2,000</span></p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Transaction ID (TrxID)</label>
+              <input id="dep-trx-input" type="text" placeholder="Enter Transaction ID" required class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 font-mono" />
+            </div>
+            <button type="submit" class="w-full bg-primary-dynamic text-white font-semibold py-3 rounded-xl shadow-sm transition active:scale-[0.99]">Submit Deposit Request</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 3. WITHDRAW VIEW -->
+      <section id="view-withdraw" class="view-section hidden space-y-5">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">Withdraw Money</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Cash out your available balance securely</p>
+        </div>
+        <div class="hero-gradient rounded-2xl p-5 sm:p-6 text-white shadow-md max-w-xl">
+          <p class="text-xs font-semibold uppercase tracking-wider text-blue-100">Available Balance (উইথড্র করা যাবে)</p>
+          <p id="withdraw-available-balance" class="text-3xl font-extrabold tracking-tight mt-1.5">৳ 0.00</p>
+          <p class="text-xs text-blue-100 mt-1">Controlled directly from Admin Panel</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-card max-w-xl">
+          <form onsubmit="handleWithdrawSubmit(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Payout Method</label>
+              <select id="wd-method-input" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 bg-white">
+                <option>bKash Personal</option>
+                <option>bKash Agent</option>
+                <option>Nagad Personal</option>
+                <option>Nagad Agent</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Amount (BDT)</label>
+              <input id="wd-amount-input" type="number" min="100" placeholder="Enter amount" required class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Receiver Account Number</label>
+              <input id="wd-account-input" type="tel" placeholder="01XXXXXXXXX" required class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+            </div>
+            <button type="submit" class="w-full bg-primary-dynamic text-white font-semibold py-2.5 rounded-xl shadow-sm transition active:scale-[0.99]">Confirm Withdrawal</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 4. GATEWAY VIEW -->
+      <section id="view-gateway" class="view-section hidden space-y-5">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">Payment Gateways</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Add your bKash &amp; Nagad numbers to earn commission</p>
+        </div>
+        <div class="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-2xl p-5 sm:p-6 text-white shadow-md flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-100">COMMISSION WALLET</p>
+            <p id="gateway-comm-balance" class="text-3xl font-extrabold mt-1">৳ 0.00</p>
+            <p class="text-xs text-emerald-50 mt-1">Separate from Main Wallet — earned from active gateways</p>
+          </div>
+          <div class="bg-white/15 border border-white/30 rounded-xl px-4 py-2.5 text-right">
+            <p class="text-[11px] uppercase tracking-wider text-emerald-100">Your Total Deposit</p>
+            <p id="gateway-total-deposited" class="text-lg font-bold">৳ 0</p>
+          </div>
+        </div>
+
+        <div id="gateway-lock-banner" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <i data-lucide="lock" class="w-5 h-5"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-bold text-amber-900">গেটওয়ে নাম্বার যুক্ত করতে প্রথমে ন্যূনতম <span id="gw-lock-amount">৳ 2,000</span> ডিপোজিট করুন</p>
+            <p class="text-xs text-amber-700 mt-0.5">অ্যাকাউন্টে ন্যূনতম ডিপোজিট সম্পন্ন হলেই আপনি বিকাশ/নগদ পার্সোনাল ও এজেন্ট নাম্বার যুক্ত করে কমিশন ইনকাম করতে পারবেন।</p>
+            <button onclick="switchView('deposit')" class="mt-2.5 inline-flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Deposit Now
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-card">
+          <h2 class="text-sm font-bold text-slate-900 mb-4">Add Gateway Account</h2>
+          <form onsubmit="handleAddGateway(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Gateway Type</label>
+              <select id="gw-type-input" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm bg-white disabled:bg-slate-100 disabled:text-slate-400">
+                <option value="bKash Agent">bKash Agent</option>
+                <option value="bKash Personal">bKash Personal</option>
+                <option value="Nagad Agent">Nagad Agent</option>
+                <option value="Nagad Personal">Nagad Personal</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Account Number</label>
+              <input id="gw-number-input" type="tel" placeholder="01XXXXXXXXX" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm disabled:bg-slate-100 disabled:text-slate-400" />
+            </div>
+            <button id="gw-submit-btn" type="submit" class="bg-primary-dynamic text-white font-semibold py-2.5 px-4 rounded-xl shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed">+ Add Gateway Number</button>
+          </form>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="saved-gateways-list"></div>
+      </section>
+
+      <!-- 5. KYC VIEW -->
+      <section id="view-kyc" class="view-section hidden space-y-5">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">KYC Verification</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Verify your identity to unlock higher limits</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-card max-w-xl">
+          <div class="flex items-center gap-3 p-3.5 bg-amber-50 border border-amber-200 rounded-xl mb-5">
+            <i data-lucide="shield-alert" class="w-5 h-5 text-amber-600 shrink-0"></i>
+            <p class="text-xs text-amber-800 font-medium">Your account is currently unverified. Submit NID details below.</p>
+          </div>
+          <form onsubmit="handleDemoSubmit(event, 'KYC documents submitted for review!')" class="space-y-4">
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Full Name (as per NID)</label><input type="text" required placeholder="Enter full name" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">NID / Passport Number</label><input type="text" required placeholder="Enter number" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm" /></div>
+            <button type="submit" class="w-full bg-primary-dynamic text-white font-semibold py-2.5 rounded-xl">Submit Verification</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 6. HISTORY VIEW -->
+      <section id="view-history" class="view-section hidden space-y-5">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">Transaction History</h1>
+          <p class="text-sm text-slate-500 mt-0.5">আপনার নিজের ডিপোজিট (Pending / Success) এবং উইথড্রয়াল হিস্ট্রি</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b border-slate-200 text-xs text-slate-500 uppercase">
+                <tr>
+                  <th class="px-5 py-3">Date &amp; Details</th>
+                  <th class="px-5 py-3">Type</th>
+                  <th class="px-5 py-3">Amount</th>
+                  <th class="px-5 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody id="user-history-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- 7. MY ACCOUNT VIEW -->
       <section id="view-account" class="view-section hidden space-y-5">
         <div class="flex items-center justify-between gap-3">
@@ -831,37 +1029,84 @@
       });
     }
 
-    function handleDepositSubmit(event) {
+    async function pushTransactionToFirebase(tx) {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/transactions.json?t=${Date.now()}`, { cache: 'no-store' });
+        const data = res.ok ? await res.json() : [];
+        const list = Array.isArray(data) ? data : (data && typeof data === 'object' ? Object.values(data) : []);
+        list.unshift(tx);
+        await fetch(`${FIREBASE_DB_URL}/transactions.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(list)
+        });
+      } catch (e) {}
+    }
+
+    async function handleDepositSubmit(event) {
       event.preventDefault();
       const user = getActiveUser();
       const amount = Number(document.getElementById('dep-amount-input')?.value || 0);
       const trxId = document.getElementById('dep-trx-input')?.value.trim();
       if (!amount || !trxId) return;
+      const methodLabel = selectedDepositMethod === 'bkash' ? 'bKash Personal' : 'Nagad Personal';
+      const nowStr = new Date().toLocaleString('en-GB');
+      const txId = 'tx_' + Date.now();
+      const txRecord = {
+        id: txId,
+        userId: user?.id || '',
+        userName: user?.name || 'User',
+        userContact: user?.contact || '',
+        type: 'Deposit',
+        method: methodLabel,
+        trxId,
+        amount,
+        status: 'Pending',
+        date: nowStr
+      };
       if (user) {
         if (!Array.isArray(user.history)) user.history = [];
-        user.history.unshift({ date: new Date().toLocaleString('en-GB'), type: 'Deposit', detail: (selectedDepositMethod === 'bkash' ? 'bKash Personal' : 'Nagad Personal') + ' • ' + trxId, amount, status: 'Pending' });
+        user.history.unshift({ id: txId, date: nowStr, type: 'Deposit', detail: `${methodLabel} • ${trxId}`, amount, status: 'Pending' });
         saveUsers();
+        await pushUsersToFirebase();
         renderUserHistory();
       }
+      await pushTransactionToFirebase(txRecord);
       showToast(`Deposit request of ৳ ${amount} submitted!`, 'success');
       event.target.reset();
     }
 
-    function handleWithdrawSubmit(event) {
+    async function handleWithdrawSubmit(event) {
       event.preventDefault();
       const user = getActiveUser();
       const method = document.getElementById('wd-method-input')?.value || 'bKash Personal';
       const account = document.getElementById('wd-account-input')?.value.trim() || '';
       const amount = Number(document.getElementById('wd-amount-input')?.value || 0);
       if (user && amount > Number(user.withdrawableBalance || 0)) { showToast('Insufficient withdrawable balance.', 'info'); return; }
+      const nowStr = new Date().toLocaleString('en-GB');
+      const txId = 'tx_' + Date.now();
+      const txRecord = {
+        id: txId,
+        userId: user?.id || '',
+        userName: user?.name || 'User',
+        userContact: user?.contact || '',
+        type: 'Withdrawal',
+        method,
+        trxId: account,
+        amount,
+        status: 'Pending',
+        date: nowStr
+      };
       if (user) {
         user.withdrawableBalance -= amount;
         if (!Array.isArray(user.history)) user.history = [];
-        user.history.unshift({ date: new Date().toLocaleString('en-GB'), type: 'Withdrawal', detail: `${method} • ${account}`, amount, status: 'Pending' });
+        user.history.unshift({ id: txId, date: nowStr, type: 'Withdrawal', detail: `${method} • ${account}`, amount, status: 'Pending' });
         saveUsers();
+        await pushUsersToFirebase();
         applyConfigToUI();
         renderUserHistory();
       }
+      await pushTransactionToFirebase(txRecord);
       showToast(`Withdrawal request of ৳ ${amount} submitted!`, 'success');
       event.target.reset();
     }
