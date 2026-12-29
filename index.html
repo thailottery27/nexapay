@@ -185,7 +185,6 @@
                 <i data-lucide="sparkles" class="w-5 h-5 text-blue-600"></i>
               </div>
               <div class="min-w-0">
-                <p id="promo-1-label" class="text-[11px] font-bold uppercase tracking-wider text-blue-500">WORK SITE 1</p>
                 <p id="promo-1-title" class="text-sm font-bold text-slate-900 truncate">Website One</p>
               </div>
             </a>
@@ -194,7 +193,6 @@
                 <i data-lucide="sparkle" class="w-5 h-5 text-emerald-500"></i>
               </div>
               <div class="min-w-0">
-                <p id="promo-2-label" class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">WORK SITE 2</p>
                 <p id="promo-2-title" class="text-sm font-bold text-slate-900 truncate">Website Two</p>
               </div>
             </a>
@@ -418,6 +416,32 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="saved-gateways-list"></div>
       </section>
 
+      <!-- 4.5 WORK VIEW (DEPOSIT APPROVAL TASKS) -->
+      <section id="view-work" class="view-section hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-900">Work — Deposit Approval</h1>
+            <p class="text-sm text-slate-500 mt-0.5">র‍্যান্ডমলি আসা ডিপোজিট রিকোয়েস্ট চেক করে অ্যাপ্রুভ করুন ও কমিশন আয় করুন</p>
+          </div>
+          <button type="button" onclick="generateRandomWorkRequest()" class="bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 text-xs font-bold px-3.5 py-2 rounded-xl transition">
+            + New Request
+          </button>
+        </div>
+
+        <div class="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-5 text-white shadow-md flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-blue-100">COMMISSION WALLET</p>
+            <p id="work-comm-balance" class="text-3xl font-extrabold mt-1">৳ 0.00</p>
+          </div>
+          <div class="bg-white/15 border border-white/30 rounded-xl px-4 py-2.5 text-right">
+            <p class="text-[11px] uppercase tracking-wider text-blue-100">Per Approval</p>
+            <p id="work-comm-rate" class="text-lg font-bold">৳ 50</p>
+          </div>
+        </div>
+
+        <div id="work-requests-list" class="space-y-3"></div>
+      </section>
+
       <!-- 5. KYC VIEW -->
       <section id="view-kyc" class="view-section hidden space-y-5">
         <div>
@@ -425,13 +449,13 @@
           <p class="text-sm text-slate-500 mt-0.5">Verify your identity to unlock higher limits</p>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-card max-w-xl">
-          <div class="flex items-center gap-3 p-3.5 bg-amber-50 border border-amber-200 rounded-xl mb-5">
+          <div id="kyc-status-banner" class="flex items-center gap-3 p-3.5 bg-amber-50 border border-amber-200 rounded-xl mb-5">
             <i data-lucide="shield-alert" class="w-5 h-5 text-amber-600 shrink-0"></i>
-            <p class="text-xs text-amber-800 font-medium">Your account is currently unverified. Submit NID details below.</p>
+            <p id="kyc-status-text" class="text-xs text-amber-800 font-medium">Your account is currently unverified. Submit NID details below.</p>
           </div>
-          <form onsubmit="handleDemoSubmit(event, 'KYC documents submitted for review!')" class="space-y-4">
-            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Full Name (as per NID)</label><input type="text" required placeholder="Enter full name" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm" /></div>
-            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">NID / Passport Number</label><input type="text" required placeholder="Enter number" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm" /></div>
+          <form onsubmit="handleKycSubmit(event)" class="space-y-4">
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Full Name (as per NID)</label><input id="kyc-fullname-input" type="text" required placeholder="Enter full name" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">NID / Passport Number</label><input id="kyc-nid-input" type="text" required placeholder="Enter number" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm" /></div>
             <button type="submit" class="w-full bg-primary-dynamic text-white font-semibold py-2.5 rounded-xl">Submit Verification</button>
           </form>
         </div>
@@ -600,6 +624,7 @@
       { id: 'deposit', label: 'Deposit', icon: 'plus-circle' },
       { id: 'withdraw', label: 'Withdraw', icon: 'arrow-up-right' },
       { id: 'gateway', label: 'Gateway', icon: 'credit-card' },
+      { id: 'work', label: 'Work', icon: 'briefcase' },
       { id: 'kyc', label: 'KYC', icon: 'shield-check' },
       { id: 'history', label: 'History', icon: 'history' },
       { id: 'account', label: 'My Account', icon: 'user' },
@@ -609,11 +634,11 @@
     const I18N = {
       en: {
         liveActivityLabel: 'Live simulated activity',
-        nav: { dashboard: 'Dashboard', deposit: 'Deposit', withdraw: 'Withdraw', gateway: 'Gateway', kyc: 'KYC', history: 'History', account: 'My Account', contact: 'Contact Us' }
+        nav: { dashboard: 'Dashboard', deposit: 'Deposit', withdraw: 'Withdraw', gateway: 'Gateway', work: 'Work', kyc: 'KYC', history: 'History', account: 'My Account', contact: 'Contact Us' }
       },
       zh: {
         liveActivityLabel: '实时模拟动态',
-        nav: { dashboard: '首页', deposit: '充值', withdraw: '提现', gateway: '收款通道', kyc: '实名认证', history: '交易记录', account: '我的账户', contact: '联系我们' }
+        nav: { dashboard: '首页', deposit: '充值', withdraw: '提现', gateway: '收款通道', work: '工作任务', kyc: '实名认证', history: '交易记录', account: '我的账户', contact: '联系我们' }
       }
     };
 
@@ -665,6 +690,10 @@
       { phone: '018••••43', type: 'Deposit', amount: 17000 },
       { phone: '016••••10', type: 'Withdrawal', amount: 4000 }
     ];
+    let workRequests = [
+      { id: 'wrk_1', sender: '01745-882190', method: 'bKash Personal', amount: 500, trxId: 'BKX500A19', checked: false },
+      { id: 'wrk_2', sender: '01833-449021', method: 'Nagad Personal', amount: 500, trxId: 'NGD500C82', checked: false }
+    ];
 
     function restoreSession() {
       try {
@@ -681,7 +710,10 @@
       } catch (e) {}
     }
 
-    function getActiveUser() { return usersList.find(u => u.id === activeUserId) || usersList[0] || null; }
+    function getActiveUser() {
+      if (!isLoggedIn) return null;
+      return usersList.find(u => u.id === activeUserId) || null;
+    }
     function formatBDT(amount) { return '৳ ' + Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function setText(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
     function setDisplay(id, show, displayType = 'block') { const el = document.getElementById(id); if (el) el.style.display = show ? displayType : 'none'; }
@@ -749,6 +781,19 @@
       const p2 = document.getElementById('promo-2-link');
       if (p2 && appConfig.promo2Url) p2.href = appConfig.promo2Url;
 
+      const p1Logo = document.getElementById('promo-1-logo-box');
+      if (p1Logo) {
+        p1Logo.innerHTML = appConfig.promo1LogoBase64
+          ? `<img src="${appConfig.promo1LogoBase64}" alt="Logo" class="w-full h-full object-cover" />`
+          : `<i data-lucide="sparkles" class="w-5 h-5 text-blue-600"></i>`;
+      }
+      const p2Logo = document.getElementById('promo-2-logo-box');
+      if (p2Logo) {
+        p2Logo.innerHTML = appConfig.promo2LogoBase64
+          ? `<img src="${appConfig.promo2LogoBase64}" alt="Logo" class="w-full h-full object-cover" />`
+          : `<i data-lucide="sparkle" class="w-5 h-5 text-emerald-500"></i>`;
+      }
+
       setText('rate-bkash-personal', appConfig.rateBkashPersonal || '2.5%');
       setText('rate-bkash-agent', appConfig.rateBkashAgent || '3.5%');
       setText('rate-nagad-personal', appConfig.rateNagadPersonal || '2.5%');
@@ -761,6 +806,15 @@
       const waLink = document.getElementById('contact-whatsapp-link');
       if (waLink && appConfig.whatsappUrl) waLink.href = appConfig.whatsappUrl;
 
+      const tgLogo = document.getElementById('contact-telegram-logo');
+      if (tgLogo && appConfig.telegramLogoBase64) {
+        tgLogo.innerHTML = `<img src="${appConfig.telegramLogoBase64}" alt="Telegram" class="w-full h-full object-cover" />`;
+      }
+      const waLogo = document.getElementById('contact-whatsapp-logo');
+      if (waLogo && appConfig.whatsappLogoBase64) {
+        waLogo.innerHTML = `<img src="${appConfig.whatsappLogoBase64}" alt="WhatsApp" class="w-full h-full object-cover" />`;
+      }
+
       const user = getActiveUser();
       if (user) {
         setText('wallet-balance', formatBDT(user.mainBalance));
@@ -768,6 +822,12 @@
         setText('withdraw-available-balance', formatBDT(user.withdrawableBalance));
         setText('account-user-name', user.name);
         setText('account-user-contact', user.contact);
+      } else {
+        setText('wallet-balance', formatBDT(0));
+        setText('comm-wallet-balance', formatBDT(0));
+        setText('withdraw-available-balance', formatBDT(0));
+        setText('account-user-name', 'Guest');
+        setText('account-user-contact', '');
       }
 
       const v = appConfig.visibility || {};
@@ -927,14 +987,12 @@
     function handlePromoClick(num) {
       const url = num === 1 ? appConfig.promo1Url : appConfig.promo2Url;
       if (url && /^https?:\/\//i.test(url)) return true;
-      showToast('অ্যাডমিন প্যানেল থেকে এই ওয়েবসাইটের লিংক সেট করুন।', 'info');
       return false;
     }
 
     function handleSocialClick(type) {
       const url = type === 'telegram' ? appConfig.telegramUrl : appConfig.whatsappUrl;
       if (url && /^https?:\/\//i.test(url)) return true;
-      showToast('অ্যাডমিন প্যানেল থেকে ' + type + ' লিংক সেট করুন।', 'info');
       return false;
     }
 
@@ -970,29 +1028,28 @@
       const amount = Number(document.getElementById('dep-amount-input')?.value || 0);
       const trxId = document.getElementById('dep-trx-input')?.value.trim();
       if (!amount || !trxId) return;
-      const methodLabel = selectedDepositMethod === 'bkash' ? 'bKash Personal' : 'Nagad Personal';
-      const nowStr = new Date().toLocaleString('en-GB');
-      const txId = 'tx_' + Date.now();
-      const txRecord = {
-        id: txId,
-        userId: user?.id || '',
+      const method = selectedDepositMethod === 'bkash' ? 'bKash Personal' : 'Nagad Personal';
+      const tx = {
+        id: 'tx_' + Date.now(),
+        userId: user?.id || activeUserId,
         userName: user?.name || 'User',
         userContact: user?.contact || '',
+        date: new Date().toLocaleString('en-GB'),
         type: 'Deposit',
-        method: methodLabel,
+        method,
         trxId,
+        detail: `${method} • ${trxId}`,
         amount,
-        status: 'Pending',
-        date: nowStr
+        status: 'Pending'
       };
       if (user) {
         if (!Array.isArray(user.history)) user.history = [];
-        user.history.unshift({ id: txId, date: nowStr, type: 'Deposit', detail: `${methodLabel} • ${trxId}`, amount, status: 'Pending' });
+        user.history.unshift(tx);
         saveUsers();
         await pushUsersToFirebase();
         renderUserHistory();
       }
-      await pushTransactionToFirebase(txRecord);
+      await pushTransactionToFirebase(tx);
       showToast(`Deposit request of ৳ ${amount} submitted!`, 'success');
       event.target.reset();
     }
@@ -1003,36 +1060,39 @@
       const method = document.getElementById('wd-method-input')?.value || 'bKash Personal';
       const account = document.getElementById('wd-account-input')?.value.trim() || '';
       const amount = Number(document.getElementById('wd-amount-input')?.value || 0);
-      if (user && amount > Number(user.withdrawableBalance || 0)) { showToast('Insufficient withdrawable balance.', 'info'); return; }
-      const nowStr = new Date().toLocaleString('en-GB');
-      const txId = 'tx_' + Date.now();
-      const txRecord = {
-        id: txId,
-        userId: user?.id || '',
+      if (!amount || !account) return;
+      if (user && amount > Number(user.withdrawableBalance || 0)) {
+        showToast('Insufficient withdrawable balance.', 'info');
+        return;
+      }
+      const tx = {
+        id: 'tx_' + Date.now(),
+        userId: user?.id || activeUserId,
         userName: user?.name || 'User',
         userContact: user?.contact || '',
+        date: new Date().toLocaleString('en-GB'),
         type: 'Withdrawal',
         method,
         trxId: account,
+        detail: `${method} • ${account}`,
         amount,
-        status: 'Pending',
-        date: nowStr
+        status: 'Pending'
       };
       if (user) {
-        user.withdrawableBalance -= amount;
+        user.withdrawableBalance = Number(user.withdrawableBalance || 0) - amount;
         if (!Array.isArray(user.history)) user.history = [];
-        user.history.unshift({ id: txId, date: nowStr, type: 'Withdrawal', detail: `${method} • ${account}`, amount, status: 'Pending' });
+        user.history.unshift(tx);
         saveUsers();
         await pushUsersToFirebase();
         applyConfigToUI();
         renderUserHistory();
       }
-      await pushTransactionToFirebase(txRecord);
+      await pushTransactionToFirebase(tx);
       showToast(`Withdrawal request of ৳ ${amount} submitted!`, 'success');
       event.target.reset();
     }
 
-    function handleAddGateway(event) {
+    async function handleAddGateway(event) {
       event.preventDefault();
       const user = getActiveUser();
       if (!user) return;
@@ -1044,9 +1104,75 @@
       if (!Array.isArray(user.gateways)) user.gateways = [];
       user.gateways.push({ type, number });
       saveUsers();
+      await pushUsersToFirebase();
       renderGatewayView();
-      showToast(`${type} (${number}) added!`, 'success');
+      showToast(`${type} (${number}) added & saved!`, 'success');
       event.target.reset();
+    }
+
+    function renderWorkView() {
+      const user = getActiveUser();
+      if (user) setText('work-comm-balance', formatBDT(user.commissionBalance));
+      const comm = Number(appConfig.commissionPerApproval || 50);
+      setText('work-comm-rate', '৳ ' + comm);
+      const listEl = document.getElementById('work-requests-list');
+      if (!listEl) return;
+      listEl.innerHTML = workRequests.length === 0
+        ? `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-400">কোনো পেন্ডিং ডিপোজিট রিকোয়েস্ট নেই। নতুন রিকোয়েস্ট পেতে <strong>+ New Request</strong> বাটনে ক্লিক করুন।</div>`
+        : workRequests.map(req => `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-card flex flex-wrap items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${req.method.includes('bKash') ? 'bg-pink-50 text-pink-600' : 'bg-orange-50 text-orange-600'}">${escapeHtml(req.method)}</span>
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${req.checked ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${req.checked ? 'Checked ✓' : 'Unchecked'}</span>
+              </div>
+              <p class="text-base font-extrabold text-slate-900">৳ ${Number(req.amount).toLocaleString('en-US')} <span class="text-xs font-medium text-slate-500">from</span> <span class="font-mono text-sm">${escapeHtml(req.sender)}</span></p>
+              <p class="text-xs text-slate-500">TrxID: <span class="font-mono font-bold text-slate-800">${escapeHtml(req.trxId)}</span> • Commission: <span class="font-bold text-emerald-600">+৳ ${comm}</span></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="toggleCheckWorkRequest('${req.id}')" class="px-3.5 py-2 text-xs font-bold rounded-xl border transition ${req.checked ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'}">
+                ${req.checked ? 'Verified ✓' : 'Check'}
+              </button>
+              <button type="button" onclick="approveWorkRequest('${req.id}')" ${req.checked ? '' : 'disabled'} class="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+                Approve
+              </button>
+            </div>
+          </div>
+        `).join('');
+    }
+
+    function toggleCheckWorkRequest(id) {
+      const req = workRequests.find(r => r.id === id);
+      if (!req) return;
+      req.checked = true;
+      renderWorkView();
+      showToast(`TrxID ${req.trxId} verified! এখন Approve করতে পারেন।`, 'info');
+    }
+
+    async function approveWorkRequest(id) {
+      const req = workRequests.find(r => r.id === id);
+      if (!req || !req.checked) return;
+      const user = getActiveUser();
+      const comm = Number(appConfig.commissionPerApproval || 50);
+      if (user) {
+        user.commissionBalance = Number(user.commissionBalance || 0) + comm;
+        saveUsers();
+        await pushUsersToFirebase();
+        applyConfigToUI();
+      }
+      workRequests = workRequests.filter(r => r.id !== id);
+      renderWorkView();
+      showToast(`Approved! +৳ ${comm} কমিশন ওয়ালেটে যোগ হয়েছে।`, 'success');
+    }
+
+    function generateRandomWorkRequest() {
+      const prefixes = ['017', '018', '019', '016', '015'];
+      const method = Math.random() > 0.5 ? 'bKash Personal' : 'Nagad Personal';
+      const sender = prefixes[Math.floor(Math.random() * prefixes.length)] + Math.floor(10 + Math.random() * 89) + '-' + Math.floor(100000 + Math.random() * 899999);
+      const trxId = (method.includes('bKash') ? 'BKX' : 'NGD') + Date.now().toString().slice(-6);
+      workRequests.unshift({ id: 'wrk_' + Date.now(), sender, method, amount: 500, trxId, checked: false });
+      renderWorkView();
+      showToast('নতুন ৳ 500 ডিপোজিট রিকোয়েস্ট এসেছে!', 'info');
     }
 
     function renderGatewayView() {
@@ -1123,13 +1249,14 @@
     }
 
     function switchView(viewId) {
-      const protectedViews = ['deposit', 'withdraw', 'gateway', 'kyc', 'history', 'account'];
+      const protectedViews = ['deposit', 'withdraw', 'gateway', 'work', 'kyc', 'history', 'account'];
       if (!isLoggedIn && protectedViews.includes(viewId)) { openAuthModal(); showToast('অনুগ্রহ করে প্রথমে লগইন বা সাইন আপ করুন।', 'info'); return; }
       currentView = viewId;
       document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
       document.getElementById('view-' + viewId)?.classList.remove('hidden');
       renderSidebar();
       if (viewId === 'gateway') renderGatewayView();
+      if (viewId === 'work') renderWorkView();
       if (viewId === 'history') renderUserHistory();
       if (window.innerWidth < 1024) toggleSidebar(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1182,6 +1309,46 @@
     function closeAuthModal() { const m = document.getElementById('auth-modal'); if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } }
     function handleDemoSubmit(event, message) { event.preventDefault(); showToast(message || 'Submitted!', 'success'); }
 
+    async function handleKycSubmit(event) {
+      event.preventDefault();
+      const user = getActiveUser();
+      const fullName = document.getElementById('kyc-fullname-input')?.value.trim();
+      const nidNumber = document.getElementById('kyc-nid-input')?.value.trim();
+      if (!fullName || !nidNumber) return;
+      const kycItem = {
+        id: 'kyc_' + Date.now(),
+        userId: user?.id || activeUserId,
+        userName: user?.name || fullName,
+        userContact: user?.contact || '',
+        fullName,
+        nidNumber,
+        date: new Date().toLocaleString('en-GB'),
+        status: 'Pending'
+      };
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/kyc_requests.json?t=${Date.now()}`, { cache: 'no-store' });
+        const data = res.ok ? await res.json() : [];
+        const list = Array.isArray(data) ? data : (data && typeof data === 'object' ? Object.values(data) : []);
+        list.unshift(kycItem);
+        await fetch(`${FIREBASE_DB_URL}/kyc_requests.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(list)
+        });
+        if (user) {
+          user.kycStatus = 'Pending';
+          saveUsers();
+          await pushUsersToFirebase();
+        }
+        const statusText = document.getElementById('kyc-status-text');
+        if (statusText) statusText.textContent = 'Your KYC verification request is Pending review.';
+        event.target.reset();
+        showToast('KYC request submitted! অ্যাডমিন প্যানেলে পাঠানো হয়েছে।', 'success');
+      } catch (e) {
+        showToast('KYC সাবমিট করতে সমস্যা হয়েছে।');
+      }
+    }
+
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
       if (!container) return;
@@ -1193,21 +1360,27 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      restoreSession();
-      renderSidebar();
-      applyConfigToUI();
-      applyLanguage();
-      renderUserHistory();
-      renderLiveActivity();
-      renderUserChatMessages();
-      syncConfigFromFirebase();
-      syncChatsFromFirebase();
-      syncUsersFromFirebase();
-      setInterval(syncConfigFromFirebase, 2500);
-      setInterval(syncChatsFromFirebase, 2500);
-      setInterval(syncUsersFromFirebase, 4000);
-      setInterval(pushRandomLiveActivity, 3200);
-      if (window.lucide) lucide.createIcons();
+      try {
+        restoreSession();
+        renderSidebar();
+        applyConfigToUI();
+        applyLanguage();
+        renderUserHistory();
+        renderLiveActivity();
+        renderUserChatMessages();
+        syncConfigFromFirebase();
+        syncChatsFromFirebase();
+        syncUsersFromFirebase();
+        setInterval(syncConfigFromFirebase, 2500);
+        setInterval(syncChatsFromFirebase, 2500);
+        setInterval(syncUsersFromFirebase, 4000);
+        setInterval(pushRandomLiveActivity, 3200);
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      } catch (e) {
+        console.error('Preview init error:', e);
+      }
     });
   </script>
 </body>
