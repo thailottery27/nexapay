@@ -272,7 +272,7 @@
       rateNagadPersonal: '2.5%',
       rateNagadAgent: '3.5%',
       commissionPerApproval: 50,
-      visibility: { heroWallet: true, statsGrid: true, quickActions: true, promoLinks: true, commRates: true, liveActivity: true, liveChatBtn: true }
+      visibility: { heroWallet: true, statsGrid: true, quickActions: true, promoLinks: true, commRates: true, liveActivity: true, liveChatBtn: true, workSection: true }
     };
 
     function loadConfig() {
@@ -721,7 +721,8 @@
         { key: 'promoLinks', label: 'Work Website Links' },
         { key: 'commRates', label: 'Gateway Commission Rates Card' },
         { key: 'liveActivity', label: 'Live Activity Feed' },
-        { key: 'liveChatBtn', label: 'Floating Live Chat Button' }
+        { key: 'liveChatBtn', label: 'Floating Live Chat Button' },
+        { key: 'workSection', label: 'Work Menu (Global On/Off)' }
       ];
       container.innerHTML = items.map(item => `
         <div class="py-3 flex items-center justify-between gap-4">
@@ -747,12 +748,23 @@
               ${Array.isArray(u.history) && u.history.length > 0 ? `<p class="text-[11px] text-slate-600 mt-1">History: ${u.history.slice(0, 3).map(h => `${escapeHtml(h.type)} ৳${h.amount} (${escapeHtml(h.status)})`).join(' | ')}</p>` : `<p class="text-[11px] text-slate-400 mt-1">History: No transactions yet</p>`}
             </div>
             <div class="flex flex-wrap gap-2">
+              <button onclick="toggleUserWork('${u.id}')" class="text-xs font-bold px-3 py-1.5 rounded-lg ${u.workEnabled === false ? 'bg-slate-200 text-slate-700' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">Work: ${u.workEnabled === false ? 'OFF' : 'ON'}</button>
               <button onclick="openUserBalanceEditor('${u.id}')" class="text-xs font-bold bg-blue-600 text-white px-3 py-1.5 rounded-lg">Edit Balance</button>
               <button onclick="toggleUserStatus('${u.id}')" class="text-xs font-bold bg-amber-50 text-amber-700 px-3 py-1.5 rounded-lg">${u.status === 'Active' ? 'Deactivate' : 'Activate'}</button>
               <button onclick="deleteUser('${u.id}')" class="text-xs font-bold bg-rose-50 text-rose-600 px-3 py-1.5 rounded-lg">Delete</button>
             </div>
           </div>
         `).join('');
+    }
+
+    function toggleUserWork(id) {
+      const u = usersList.find(x => x.id === id);
+      if (!u) return;
+      u.workEnabled = u.workEnabled === false ? true : false;
+      saveUsers();
+      pushUsersToFirebase();
+      renderAdminUsers();
+      showToast(`${u.name}-এর Work অপশন ${u.workEnabled ? 'ON' : 'OFF'} করা হয়েছে।`, 'info');
     }
 
     function openUserBalanceEditor(id) {
