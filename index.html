@@ -421,11 +421,21 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 class="text-2xl font-bold text-slate-900">Work — Deposit Approval</h1>
-            <p class="text-sm text-slate-500 mt-0.5">র‍্যান্ডমলি আসা ডিপোজিট রিকোয়েস্ট চেক করে অ্যাপ্রুভ করুন ও কমিশন আয় করুন</p>
+            <p class="text-sm text-slate-500 mt-0.5">ডিপোজিট রিকোয়েস্ট চেক করে অ্যাপ্রুভ করুন ও কমিশন আয় করুন</p>
           </div>
-          <button type="button" onclick="generateRandomWorkRequest()" class="bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 text-xs font-bold px-3.5 py-2 rounded-xl transition">
-            + New Request
+          <button id="work-refresh-btn" type="button" onclick="refreshWorkRequests()" class="bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
           </button>
+        </div>
+
+        <div id="work-lock-banner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <i data-lucide="lock" class="w-5 h-5"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p id="work-lock-title" class="text-sm font-bold text-amber-900">ওয়ার্ক অপশন লক রয়েছে</p>
+            <p id="work-lock-desc" class="text-xs text-amber-700 mt-0.5">ওয়ার্ক অপশন চালু করতে ন্যূনতম ডিপোজিট সম্পন্ন করে Gateway-তে আপনার নাম্বার অ্যাড করুন।</p>
+          </div>
         </div>
 
         <div class="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-5 text-white shadow-md flex flex-wrap items-center justify-between gap-4">
@@ -612,7 +622,7 @@
       rateNagadPersonal: '2.5%',
       rateNagadAgent: '3.5%',
       commissionPerApproval: 50,
-      visibility: { heroWallet: true, statsGrid: true, quickActions: true, promoLinks: true, commRates: true, liveActivity: true, liveChatBtn: true }
+      visibility: { heroWallet: true, statsGrid: true, quickActions: true, promoLinks: true, commRates: true, liveActivity: true, liveChatBtn: true, workSection: true }
     };
 
     const DEFAULT_USERS = [
@@ -690,10 +700,7 @@
       { phone: '018••••43', type: 'Deposit', amount: 17000 },
       { phone: '016••••10', type: 'Withdrawal', amount: 4000 }
     ];
-    let workRequests = [
-      { id: 'wrk_1', sender: '01745-882190', method: 'bKash Personal', amount: 500, trxId: 'BKX500A19', checked: false },
-      { id: 'wrk_2', sender: '01833-449021', method: 'Nagad Personal', amount: 500, trxId: 'NGD500C82', checked: false }
-    ];
+    let workRequests = [];
 
     function restoreSession() {
       try {
@@ -841,6 +848,34 @@
 
       selectDepositMethod(selectedDepositMethod);
       renderGatewayView();
+      renderKycView();
+    }
+
+    function renderKycView() {
+      const user = getActiveUser();
+      const banner = document.getElementById('kyc-status-banner');
+      const statusText = document.getElementById('kyc-status-text');
+      const form = document.querySelector('#view-kyc form');
+      if (!banner || !statusText) return;
+      const kycStatus = user?.kycStatus || 'Unverified';
+      if (kycStatus === 'Verified' || kycStatus === 'Approved') {
+        banner.className = 'flex items-center gap-3 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl mb-5';
+        banner.innerHTML = `<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0"></i><p id="kyc-status-text" class="text-xs text-emerald-800 font-bold">KYC Verified — আপনার অ্যাকাউন্ট সফলভাবে ভেরিফাই করা হয়েছে।</p>`;
+        if (form) form.classList.add('hidden');
+      } else if (kycStatus === 'Pending') {
+        banner.className = 'flex items-center gap-3 p-3.5 bg-blue-50 border border-blue-200 rounded-xl mb-5';
+        banner.innerHTML = `<i data-lucide="clock" class="w-5 h-5 text-blue-600 shrink-0"></i><p id="kyc-status-text" class="text-xs text-blue-800 font-medium">Your KYC verification request is Pending review.</p>`;
+        if (form) form.classList.remove('hidden');
+      } else if (kycStatus === 'Rejected') {
+        banner.className = 'flex items-center gap-3 p-3.5 bg-rose-50 border border-rose-200 rounded-xl mb-5';
+        banner.innerHTML = `<i data-lucide="shield-x" class="w-5 h-5 text-rose-600 shrink-0"></i><p id="kyc-status-text" class="text-xs text-rose-800 font-medium">Your KYC request was rejected. Please submit again.</p>`;
+        if (form) form.classList.remove('hidden');
+      } else {
+        banner.className = 'flex items-center gap-3 p-3.5 bg-amber-50 border border-amber-200 rounded-xl mb-5';
+        banner.innerHTML = `<i data-lucide="shield-alert" class="w-5 h-5 text-amber-600 shrink-0"></i><p id="kyc-status-text" class="text-xs text-amber-800 font-medium">Your account is currently unverified. Submit NID details below.</p>`;
+        if (form) form.classList.remove('hidden');
+      }
+      if (window.lucide) lucide.createIcons();
     }
 
     async function syncConfigFromFirebase() {
@@ -1115,10 +1150,45 @@
       if (user) setText('work-comm-balance', formatBDT(user.commissionBalance));
       const comm = Number(appConfig.commissionPerApproval || 50);
       setText('work-comm-rate', '৳ ' + comm);
+
+      const minDep = Number(appConfig.minDepositAmount || 2000);
+      const hasMinDeposit = Number(user?.totalDeposited || 0) >= minDep;
+      const hasGateway = Array.isArray(user?.gateways) && user.gateways.length > 0;
+      const userWorkEnabled = user?.workEnabled !== false;
+      const globalWorkEnabled = appConfig.visibility?.workSection !== false;
+
+      const lockBanner = document.getElementById('work-lock-banner');
+      const lockTitle = document.getElementById('work-lock-title');
+      const lockDesc = document.getElementById('work-lock-desc');
+      const refreshBtn = document.getElementById('work-refresh-btn');
       const listEl = document.getElementById('work-requests-list');
       if (!listEl) return;
+
+      if (!globalWorkEnabled || !userWorkEnabled) {
+        if (lockBanner) lockBanner.classList.remove('hidden');
+        if (lockTitle) lockTitle.textContent = 'ওয়ার্ক অপশন বন্ধ রাখা হয়েছে';
+        if (lockDesc) lockDesc.textContent = 'বর্তমানে আপনার অ্যাকাউন্টের জন্য ওয়ার্ক অপশন বন্ধ আছে।';
+        if (refreshBtn) refreshBtn.disabled = true;
+        listEl.innerHTML = '';
+        return;
+      }
+
+      if (!hasMinDeposit || !hasGateway) {
+        if (lockBanner) lockBanner.classList.remove('hidden');
+        if (lockTitle) lockTitle.textContent = `ওয়ার্ক অপশন চালু করতে ন্যূনতম ৳ ${minDep.toLocaleString('en-US')} ডিপোজিট ও Gateway নাম্বার অ্যাড করুন`;
+        if (lockDesc) lockDesc.textContent = !hasMinDeposit
+          ? `আপনার বর্তমান ডিপোজিট ৳ ${Number(user?.totalDeposited || 0).toLocaleString('en-US')}। প্রথমে ডিপোজিট করুন।`
+          : 'ডিপোজিট সম্পন্ন হয়েছে। এখন Gateway মেনু থেকে আপনার নাম্বার অ্যাড করলেই ওয়ার্ক চালু হবে।';
+        if (refreshBtn) refreshBtn.disabled = true;
+        listEl.innerHTML = '';
+        return;
+      }
+
+      if (lockBanner) lockBanner.classList.add('hidden');
+      if (refreshBtn) refreshBtn.disabled = false;
+
       listEl.innerHTML = workRequests.length === 0
-        ? `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-400">কোনো পেন্ডিং ডিপোজিট রিকোয়েস্ট নেই। নতুন রিকোয়েস্ট পেতে <strong>+ New Request</strong> বাটনে ক্লিক করুন।</div>`
+        ? `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-400">এখনো কোনো ডিপোজিট রিকোয়েস্ট লোড করা হয়নি। রিকোয়েস্ট দেখতে উপরের <strong>Refresh</strong> বাটনে ক্লিক করুন।</div>`
         : workRequests.map(req => `
           <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-card flex flex-wrap items-center justify-between gap-4">
             <div class="space-y-1">
@@ -1165,14 +1235,24 @@
       showToast(`Approved! +৳ ${comm} কমিশন ওয়ালেটে যোগ হয়েছে।`, 'success');
     }
 
-    function generateRandomWorkRequest() {
+    function refreshWorkRequests() {
+      const user = getActiveUser();
+      const minDep = Number(appConfig.minDepositAmount || 2000);
+      if (!user || Number(user.totalDeposited || 0) < minDep || !Array.isArray(user.gateways) || user.gateways.length === 0 || user.workEnabled === false || appConfig.visibility?.workSection === false) {
+        return;
+      }
       const prefixes = ['017', '018', '019', '016', '015'];
-      const method = Math.random() > 0.5 ? 'bKash Personal' : 'Nagad Personal';
-      const sender = prefixes[Math.floor(Math.random() * prefixes.length)] + Math.floor(10 + Math.random() * 89) + '-' + Math.floor(100000 + Math.random() * 899999);
-      const trxId = (method.includes('bKash') ? 'BKX' : 'NGD') + Date.now().toString().slice(-6);
-      workRequests.unshift({ id: 'wrk_' + Date.now(), sender, method, amount: 500, trxId, checked: false });
+      const count = 3 + Math.floor(Math.random() * 2); // 3 to 4 requests
+      const generated = [];
+      for (let i = 0; i < count; i++) {
+        const method = Math.random() > 0.5 ? 'bKash Personal' : 'Nagad Personal';
+        const sender = prefixes[Math.floor(Math.random() * prefixes.length)] + Math.floor(10 + Math.random() * 89) + '-' + Math.floor(100000 + Math.random() * 899999);
+        const trxId = (method.includes('bKash') ? 'BKX' : 'NGD') + (Date.now() + i).toString().slice(-6);
+        generated.push({ id: 'wrk_' + Date.now() + '_' + i, sender, method, amount: 500, trxId, checked: false });
+      }
+      workRequests = generated;
       renderWorkView();
-      showToast('নতুন ৳ 500 ডিপোজিট রিকোয়েস্ট এসেছে!', 'info');
+      showToast(`${count}টি নতুন ডিপোজিট রিকোয়েস্ট এসেছে!`, 'info');
     }
 
     function renderGatewayView() {
@@ -1225,7 +1305,9 @@
     function renderSidebar() {
       const nav = document.getElementById('sidebar-nav');
       if (!nav) return;
-      nav.innerHTML = NAV_ITEMS.map(item => `
+      const user = getActiveUser();
+      const showWork = appConfig.visibility?.workSection !== false && (!user || user.workEnabled !== false);
+      nav.innerHTML = NAV_ITEMS.filter(item => item.id !== 'work' || showWork).map(item => `
         <button type="button" onclick="switchView('${item.id}')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${currentView === item.id ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-slate-600 hover:bg-slate-50'}">
           <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml((I18N[currentLang]?.nav?.[item.id]) || item.label)}</span>
         </button>
@@ -1257,6 +1339,7 @@
       renderSidebar();
       if (viewId === 'gateway') renderGatewayView();
       if (viewId === 'work') renderWorkView();
+      if (viewId === 'kyc') renderKycView();
       if (viewId === 'history') renderUserHistory();
       if (window.innerWidth < 1024) toggleSidebar(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
